@@ -25,7 +25,8 @@ Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi c
   (eram 16). Falta: nuvens passando, e a sombra de contato nos outros mapas.
 
 ## Personagens
-- [ ] **Animação de coleta** (farm).
+- [x] **Animação de coleta** (2026-12-31, branch `animacao-coleta`): golpe, som, lascas e tremor do recurso no mesmo instante;
+  ferramenta presa certo na mão; o material voa até a Companion. Ver "O golpe da coleta" em `ECOS_DA_TERRA.md`.
 - [ ] **Melhor forma de rig e de criar 3D.** Pesquisar o que há hoje e comparar com o atual (Mesh2Motion na Fábrica,
   `autorig-companions.md`; modelos do Tripo) usando um personagem do jogo.
 

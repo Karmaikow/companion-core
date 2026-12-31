@@ -8,7 +8,8 @@ import { useFrame } from '@react-three/fiber';
 import { fitTextures, releaseClone } from './fitTextures';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { attackVariant, strideSpeed, gameTime, COMPANION_ANIM_SLOTS, parseAnimRef, gatherSlot } from '@rules';
+import { attackVariant, strideSpeed, gameTime, COMPANION_ANIM_SLOTS, parseAnimRef } from '@rules';
+import { crossed, gatherAct, gatherHit, measureStrike, type Strike } from './gatherStrike';
 import type { CompanionModelFiles } from '../backend/types';
 import { CLEAR_R, companionFocus, companionPose, socialHold, moveRequest, attackRequest, attackPick, teleport, resolveCollisions, platformHeight, BODY_R, type WorldShape } from './world';
 import { slideFields } from './meshField';
@@ -93,7 +94,7 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
   const root = useRef<THREE.Group>(null);
   const pose = useRef<THREE.Group>(null);
   const animMap = useSkills((s) => s.animMap);
-  const { model, scale, mixer, actions, walkSpeed: natWalk, runSpeed: natRun, anchors, gearBones } = useMemo(() => {
+  const { model, scale, mixer, actions, walkSpeed: natWalk, runSpeed: natRun, anchors, gearBones, strikes } = useMemo(() => {
     // cópia com esqueleto próprio: o React pode repetir este cálculo, e o original não pode ser movido entre grupos
     const model = cloneSkinned(loaded.gltf.scene);
     sanitizeSkins(model);
@@ -155,7 +156,13 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
     const walkSpeed = actions.has('walk') ? strideSpeed(stride, 1, 0.7) : 0.7;
     const run = runPick ?? loaded.clips.find((c2) => c2.kind === 'run');
     const runSpeed = run ? strideSpeed(run.stride * scale, 1, walkSpeed * 2) : walkSpeed * 1.8;
-    return { model: orient, scale, mixer, actions, walkSpeed, runSpeed, anchors: findAnchors(model), gearBones: findGearBones(model) };
+    const gearBones = findGearBones(model);
+    // coleta: em que instante de cada animação a mão acerta (som, lascas e tremor do recurso saem dali)
+    const strikes = new Map<string, Strike | null>();
+    if (gearBones.mao_direita) for (const k of ['chop', 'mine', 'gather', 'pickup', 'attack']) {
+      const a = actions.get(k); if (a) strikes.set(k, measureStrike(mixer, a, gearBones.mao_direita, scale));
+    }
+    return { model: orient, scale, mixer, actions, walkSpeed, runSpeed, anchors: findAnchors(model), gearBones, strikes };
   }, [loaded, animMap]);
 
   // Velocidade: o dobro do passo natural da animação × a velocidade da classe. A animação acelera junto
@@ -170,6 +177,7 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
 
   const start = roam.start ?? [1.6, 1.4];
   const st = useRef({ target: new THREE.Vector3(start[0], 0, start[1]), wait: 2, act: '' as string, yaw: 0, burst: burstKey, once: 0, player: false, running: false, req: moveRequest.id, tp: teleport.id, blocked: 0, lift: 0, stuck: false, jumpT: -1, jumpId: moveInput.jumpId, sitId: moveInput.sitId, sitting: false, guarding: false, click: false, clickUser: false, idleT: 0, fidgetAt: 10 });
+  const swing = useRef({ act: '', prev: -1, t: 0 });
   // WASD / setas: a pessoa conduz o Companion (relativo à câmera); corre por padrão, Shift anda devagar. Digitando no chat, as teclas são ignoradas.
   const keys = useRef(new Set<string>());
   useEffect(() => {
@@ -564,6 +572,7 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
       s.yaw += dy * Math.min(1, dt * (s.player ? 9 : 5));
       if (s.jumpT >= 0 && actions.has('jump')) { /* o pulo segue tocando */ } else play(guard && actions.has('block') ? 'block' : s.running && actions.has('run') ? 'run' : actions.has('walk') ? 'walk' : 'idle');
     } else {
+      if (!work.on) swing.current.act = '';
       s.click = false;
       s.wait -= dt;
       const night = gameTime(Date.now()).phase === 'madrugada';
@@ -579,9 +588,17 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
         // coletando (Ecos da Terra): olha para o recurso e trabalha
         const want = Math.atan2(work.at.x - r.position.x, work.at.z - r.position.z); let dy = want - s.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI;
         s.yaw += dy * Math.min(1, dt * 6);
-        const gs = gatherSlot(work.kind);
-        const wk = actions.has(gs) ? gs : actions.has('gather') ? 'gather' : actions.has('pickup') ? 'pickup' : actions.has('attack') ? 'attack' : 'idle';
-        play(wk); const wa = actions.get(wk); if (wa && wk === 'attack') wa.timeScale = 0.75;
+        const gs = gatherAct(work.kind, work.tool);
+        const wk = work.look ? 'idle' : actions.has(gs) ? gs : actions.has('gather') ? 'gather' : actions.has('pickup') ? 'pickup' : actions.has('attack') ? 'attack' : 'idle';
+        play(wk); const wa = actions.get(wk); if (wa && wk === 'attack') wa.timeScale = 0.75; if (wa && wk === 'gather') wa.timeScale = 1.3; // dois puxões na coleta mais curta (4 s), em vez de um
+        // o golpe: no instante medido da animação; sem animação própria, um por segundo
+        if (!work.look) {
+          const sw = swing.current, hit = strikes.get(wk);
+          if (sw.act !== wk) { sw.act = wk; sw.prev = -1; sw.t = 0; }
+          sw.t += dt;
+          if (hit && wa) { if (crossed(sw.prev, wa.time, hit.at)) { gatherHit.kind = hit.kind; gatherHit.id++; } sw.prev = wa.time; }
+          else if (sw.t >= 1) { sw.t = 0; gatherHit.kind = 'puxao'; gatherHit.id++; }
+        }
         s.wait = Math.max(s.wait, 1);
       }
       else {

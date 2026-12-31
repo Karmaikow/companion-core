@@ -110,6 +110,38 @@ export function burst(s: VfxStore, style: string, pos: V3, color: Col, scale = 1
   debris(s, style, P, pos, Math.round(7 * scale) + 3, 3.2 * scale, floor, scale);
 }
 
+/**
+ * Golpe da coleta: só o que se solta do material (lascas, pedrinhas, folhas), sem o clarão nem as ondas de choque da
+ * luta. `away` aponta do recurso para quem golpeia: os pedaços saltam para esse lado.
+ */
+export function gatherChips(s: VfxStore, category: string, pos: V3, away: V3, floor: number, crown = 0) {
+  const out = (sp: number, up: number) => away.clone().multiplyScalar(sp * rr(0.4, 1)).add(v3(rr(-1.6, 1.6), up * rr(0.4, 1.3), rr(-1.6, 1.6)));
+  const shards = (n: number, c1: string, c2: string, size: number) => { for (let i = 0; i < n; i++) s.emit({ k: K.SHARD, pos, vel: out(3, 2.4), g: 10, drag: 0.6, floor, life: rr(0.6, 0.95), size: size * rr(0.7, 1.25), spin: rr(-12, 12), c1, c2 }); };
+  const dust = (c1: string, c2: string) => s.emit({ k: K.PUFF, pos, vel: away.clone().multiplyScalar(0.4).setY(0.4), drag: 3, life: 0.5, size: 0.12, size1: 0.45, c1, c2, alpha: 0.45 });
+  const leaves = (n: number, at: V3, spread: number) => { for (let i = 0; i < n; i++) s.emit({ k: K.LEAF, pos: at.clone().add(v3(rr(-spread, spread), rr(-0.2, 0.2), rr(-spread, spread))), vel: v3(rr(-0.5, 0.5), rr(0, 0.6), rr(-0.5, 0.5)), g: 1.6, drag: 1.6, floor, life: rr(1, 1.5), size: rr(0.17, 0.26), spin: rr(-6, 6), c1: '#9bcf6a', c2: '#4b8a3a' }); };
+  switch (category) {
+    case 'madeira': shards(9, '#f0cf96', '#8a5f38', 0.13); dust('#d8c09a', '#a68a64'); if (crown) leaves(4, v3(pos.x, floor + crown, pos.z), 0.7); break;
+    case 'pedra': case 'minerio': case 'gema': {
+      const c = category === 'minerio' ? ['#8fd9bb', '#4b7f6b'] : category === 'gema' ? ['#c8efff', '#5aa9d6'] : ['#c4bfb6', '#6f6b66'];
+      shards(8, c[0], c[1], 0.13); dust('#ddd8cf', '#a8a29a');
+      for (let i = 0; i < 4; i++) s.emit({ k: K.STREAK, pos, vel: out(4, 2.6), g: 9, drag: 2, floor, life: rr(0.14, 0.26), size: 0.045, stretch: 0.08, c1: '#ffdf9a' });
+      break;
+    }
+    case 'planta': leaves(7, pos, 0.2); break;
+    case 'magico': for (let i = 0; i < 4; i++) s.emit({ k: K.STAR, pos, vel: out(0.8, 1), drag: 2, g: -0.4, life: rr(0.5, 0.8), size: 0.18, size1: 0.03, spin: rr(-3, 3), c1: '#bfeaff' }); break;
+    default: dust('#e2d3bd', '#b39a7c');
+  }
+}
+
+/** O material confirmado sai do recurso e vai até quem colheu. */
+export function gatherReward(s: VfxStore, from: V3, to: V3, color: Col) {
+  const T = 0.55, g = 7, light = new THREE.Color(color).lerp(new THREE.Color('#ffffff'), 0.35);
+  for (let i = 0; i < 7; i++) {
+    const a = from.clone().add(v3(rr(-0.25, 0.25), rr(-0.1, 0.2), rr(-0.25, 0.25))), d = to.clone().sub(a);
+    s.emit({ k: K.STAR, pos: a, vel: v3(d.x / T, d.y / T + (g * T) / 2, d.z / T), g, drag: 0, delay: i * 0.05, life: T, size: 0.2, size1: 0.1, spin: rr(-4, 4), c1: light });
+  }
+}
+
 /** Raio recortado de a até b; tremula enquanto vive. */
 export function bolt(s: VfxStore, a: V3, b: V3, color: Col, w: number, life: number): Line {
   const N = 12, l = s.line({ color, w, mode: 1, life, profile: (u) => 0.5 + 0.5 * Math.sin(u * Math.PI), alphaAt: () => 1 });

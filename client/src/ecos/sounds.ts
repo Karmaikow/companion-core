@@ -6,25 +6,28 @@
 import type { ResCategory } from '@rules';
 
 let ctx: AudioContext | null = null;
+/** volume e tom do som que está sendo montado (golpes repetidos variam um pouco, para não virar metralhadora) */
+let vol = 1, pitch = 1;
 const ac = () => { try { ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)(); return ctx; } catch { return null; } };
 
 function noise(a: AudioContext, dur: number, freq: number, q: number, gain: number, t0: number) {
   const len = Math.max(1, Math.floor(a.sampleRate * dur)), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
   const src = a.createBufferSource(); src.buffer = buf;
-  const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
-  const g = a.createGain(); g.gain.value = gain;
+  const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq * pitch; f.Q.value = q;
+  const g = a.createGain(); g.gain.value = gain * vol;
   src.connect(f).connect(g).connect(a.destination); src.start(t0);
 }
 function tone(a: AudioContext, freq: number, dur: number, gain: number, t0: number, type: OscillatorType = 'sine', slide = 1) {
   const o = a.createOscillator(), g = a.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t0); o.frequency.exponentialRampToValueAtTime(freq * slide, t0 + dur);
-  g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.type = type; o.frequency.setValueAtTime(freq * pitch, t0); o.frequency.exponentialRampToValueAtTime(freq * pitch * slide, t0 + dur);
+  g.gain.setValueAtTime(gain * vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 
-export function playMaterialSound(cat: ResCategory, done = false) {
+export function playMaterialSound(cat: ResCategory, done = false, volume = 1) {
   const a = ac(); if (!a) return;
+  vol = volume; pitch = done ? 1 : 0.92 + Math.random() * 0.16;
   if (a.state === 'suspended') void a.resume().catch(() => null);
   const t = a.currentTime + 0.01;
   try {

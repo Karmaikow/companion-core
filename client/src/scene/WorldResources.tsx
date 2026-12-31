@@ -15,7 +15,10 @@ import { hoverCursor } from '../ui/gameCursor';
 import { setEcosWorld, findNode, isAvailable } from '../ecos/worldNodes';
 import { colliders, companionFocus, moveRequest } from './world';
 import { gameVfx } from './vfx/engine';
-import { burst } from './vfx/recipes';
+import { gatherChips, gatherReward } from './vfx/recipes';
+import { gatherHit, sway } from './gatherStrike';
+import { preloadTools } from './Equipment';
+import { playMaterialSound } from '../ecos/sounds';
 import { PartedResource, RESOURCE_MODELS, PARTED_NEAR } from './PartedResource';
 
 // ---------------------------------------------------------------------------
@@ -191,8 +194,8 @@ const fmtMin = (m: number) => (m >= 90 ? `${Math.round(m / 60)} h` : `${Math.max
 /** altura da plaquinha por recurso (acima do modelo) */
 const TAG_Y: Record<string, number> = { salgueiro: 3.5, carvalho: 3.6, 'salgueiro-antigo': 4.2, 'arvore-ancestral': 7.9, erva: 1.0, 'erva-lunar': 1.0, cascalho: 0.8, granito: 1.5, cobre: 1.5, 'veio-prateado': 1.5, geodo: 1.2, 'liquen-dos-ventos': 1.7, 'pedra-inscrita': 2.0 };
 
-const VFX_OF: Record<string, string> = { madeira: 'folhas', planta: 'folhas', pedra: 'pedras', minerio: 'pedras', gema: 'luz', magico: 'luz', caca: 'impacto' };
 const COLOR_OF: Record<string, string> = { madeira: '#a68a64', planta: '#7bd47a', pedra: '#c9c3b6', minerio: '#62c39a', gema: '#8fd8ff', magico: '#7fd6ff', caca: '#d0b090' };
+const TREES = new Set(['salgueiro', 'carvalho', 'salgueiro-antigo', 'arvore-ancestral']);
 const SOLID = new Set(['salgueiro', 'carvalho', 'granito', 'cobre', 'geodo', 'veio-prateado', 'arvore-ancestral', 'salgueiro-antigo', 'liquen-dos-ventos', 'pedra-inscrita']);
 /** chunks em volta do Companion com recursos na cena (5×5 = ~80 m) */
 const R = 2;
@@ -227,16 +230,37 @@ export function WorldResources({ cw, center, weather }: { cw: CompanionWorld; ce
     colliders.set('ecos', shown.filter((n) => SOLID.has(n.kind)).map((n) => ({ x: n.x, z: n.z, r: n.kind === 'carvalho' || n.kind === 'salgueiro-antigo' ? 0.45 : n.kind === 'salgueiro' ? 0.3 : 0.5 })));
     return () => { colliders.delete('ecos'); };
   }, [shown]);
-  // efeito enquanto coleta
-  const t = useRef(0);
+  const interest = !!selected || !!run;
+  useEffect(() => { if (interest) preloadTools(); }, [interest]);
+  // cada golpe da Companion (o instante vem da animação dela): som, lascas e o recurso balança
+  const bodies = useRef(new Map<string, THREE.Group>());
+  const shake = useRef({ hit: gatherHit.id, node: '', t: 9, amp: 0, axis: new THREE.Vector3(1, 0, 0) });
   useFrame((_, dt) => {
-    t.current += dt;
-    if (!run || run.phase !== 'coletando' || t.current < 0.7) return;
-    t.current = 0;
-    const n = findNode(run.node); if (!n) return;
-    const cat = NODE_KINDS[n.kind].category, y = cw.heightAt(n.x, n.z);
-    burst(gameVfx, VFX_OF[cat] ?? 'impacto', new THREE.Vector3(n.x, y + 0.6, n.z), COLOR_OF[cat] ?? '#ffffff', 0.45, y);
+    const sh = shake.current;
+    if (sh.hit !== gatherHit.id) {
+      sh.hit = gatherHit.id;
+      const r = useEcos.getState().run, n = r && !r.inspect && r.started > 0 && (r.phase === 'coletando' || r.phase === 'confirmando') ? findNode(r.node) : null;
+      if (r && n) {
+        bodies.current.get(sh.node)?.quaternion.identity();
+        const k = NODE_KINDS[n.kind], y = cw.heightAt(n.x, n.z), tree = TREES.has(n.kind), pull = gatherHit.kind === 'puxao';
+        const away = new THREE.Vector3(companionFocus.x - n.x, 0, companionFocus.z - n.z).normalize();
+        const at = new THREE.Vector3(n.x, y + (pull ? 0.2 : 0.5), n.z).addScaledVector(away, k.category === 'planta' ? 0.1 : tree ? 0.35 : 0.6);
+        gatherChips(gameVfx, k.category, at, away, y, tree && !pull ? 2 : 0);
+        playMaterialSound(k.category, false, r.by === 'pessoa' ? 0.7 : 0.35);
+        // pancada empurra para longe dela; puxão traz para perto
+        sh.node = n.id; sh.t = 0; sh.axis.set(-away.z, 0, away.x).multiplyScalar(pull ? -1 : 1);
+        sh.amp = k.category === 'planta' ? 0.22 : tree ? (pull ? 0.02 : 0.045) : pull ? 0 : 0.03;
+      }
+    }
+    if (sh.t < 1) { sh.t += dt; bodies.current.get(sh.node)?.quaternion.setFromAxisAngle(sh.axis, sway(sh.t) * sh.amp); }
   });
+  // o servidor confirmou: o material vai do recurso até ela
+  const done = run && run.phase === 'concluido' && !run.inspect ? run.request : null;
+  useEffect(() => {
+    const n = done && run ? findNode(run.node) : null; if (!n) return;
+    const from = new THREE.Vector3(n.x, cw.heightAt(n.x, n.z) + 0.6, n.z), to = companionFocus.clone().setY(companionFocus.y + 0.6);
+    gatherReward(gameVfx, from, to, COLOR_OF[NODE_KINDS[n.kind].category] ?? '#ffffff');
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   // clique no recurso: a plaquinha vira o cartão com as formas de coletar (de novo no mesmo: fecha)
   const pick = (e: ThreeEvent<MouseEvent>, id: string) => {
     e.stopPropagation();
@@ -264,7 +288,7 @@ export function WorldResources({ cw, center, weather }: { cw: CompanionWorld; ce
         const tag = sel || n.id === closest || (run?.node === n.id && ['andando', 'coletando', 'confirmando'].includes(run.phase));
         return (
           <group key={n.id} position={[n.x, y, n.z]} onClick={(e) => pick(e, n.id)} onPointerDown={(e) => e.stopPropagation()} onPointerOver={(e) => { e.stopPropagation(); hoverCursor(gatherCursor(n)); }} onPointerOut={() => hoverCursor(null)}>
-            <NodeMesh node={n} amount={amount} near={near} />
+            <group ref={(g) => { if (g) bodies.current.set(n.id, g); else bodies.current.delete(n.id); }}><NodeMesh node={n} amount={amount} near={near} /></group>
             {sel ? <ResourceChoices node={n} amount={amount} height={TAG_Y[n.kind] ?? 1.5} /> : tag && <ResourceTag node={n} amount={amount} height={TAG_Y[n.kind] ?? 1.5} />}
             {/* área de clique generosa (toque) */}
             <mesh position={[0, 0.8, 0]} visible={false}><cylinderGeometry args={[0.9, 0.9, 1.8, 8]} /><meshBasicMaterial /></mesh>
