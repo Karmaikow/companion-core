@@ -1,5 +1,5 @@
 /**
- * Posição dos botões de ação no celular deitado (ataque, pular/defender/sentar e as 9 habilidades).
+ * Posição dos botões de ação no celular deitado (ataque, pular, defender e as 9 habilidades; sentar mora no menu).
  * Cada botão guarda o CENTRO a partir do canto de baixo à direita (px). Sem ajuste da pessoa, vale o arco padrão:
  * duas voltas de habilidades em volta do ataque, com folga entre os botões. O CSS lê tudo por variáveis
  * (--ui-<id>-r, --ui-<id>-b, --ui-s), então o jogo não precisa re-renderizar para mover um botão.
@@ -7,16 +7,16 @@
 import { create } from 'zustand';
 
 export const HUD_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
-export type HudId = 'attack' | 'jump' | 'block' | 'sit' | `s${(typeof HUD_SLOTS)[number]}`;
-export const HUD_IDS: HudId[] = ['attack', 'jump', 'block', 'sit', ...HUD_SLOTS.map((n) => `s${n}` as HudId)];
+export type HudId = 'attack' | 'jump' | 'block' | `s${(typeof HUD_SLOTS)[number]}`;
+export const HUD_IDS: HudId[] = ['attack', 'jump', 'block', ...HUD_SLOTS.map((n) => `s${n}` as HudId)];
 
 /** Tamanho (px, antes do ajuste de tamanho) e nome de cada botão. */
 export const HUD_SIZE: Record<HudId, number> = {
-  attack: 64, jump: 42, block: 42, sit: 42,
-  s1: 44, s2: 44, s3: 44, s4: 44, s5: 44, s6: 44, s7: 44, s8: 44, s9: 44,
+  attack: 78, jump: 40, block: 40,
+  s1: 46, s2: 46, s3: 46, s4: 46, s5: 42, s6: 42, s7: 42, s8: 42, s9: 42,
 };
 export const HUD_LABEL: Record<HudId, string> = {
-  attack: 'Atacar', jump: 'Pular', block: 'Defender', sit: 'Sentar',
+  attack: 'Atacar', jump: 'Pular', block: 'Defender',
   s1: '1', s2: '2', s3: '3', s4: '4', s5: '5', s6: '6', s7: '7', s8: '8', s9: '9',
 };
 
@@ -38,21 +38,16 @@ function load(): Saved {
   return { pos: {}, size: 1 };
 }
 
-/** Arco padrão: o ataque no canto; 4 habilidades na volta de dentro, 5 na de fora; pular/defender/sentar embaixo. */
-export function defaultPos(id: HudId, h = typeof innerHeight === 'number' ? innerHeight : 400): HudPos {
-  const k = Math.min(1, Math.max(0.66, (h - 70) / 300)); // telas baixas apertam o arco
-  const cx = 54, cy = 52; // centro do ataque
+/** Arco padrão: o ataque no canto; 4 habilidades na volta de dentro, 5 na de fora; pular e defender do lado de fora. */
+export function defaultPos(id: HudId, h = typeof innerHeight === 'number' ? innerHeight : 390): HudPos {
+  const cx = 62, cy = 60; // centro do ataque
   if (id === 'attack') return { r: cx, b: cy };
-  if (id === 'jump') return { r: 330, b: 28 };
-  if (id === 'block') return { r: 276, b: 28 };
-  if (id === 'sit') return { r: 222, b: 28 };
+  const k = Math.min(1, Math.max(0.9, (h - 130) / 215)); // telas baixas apertam o arco
+  const at = (radius: number, deg: number) => { const a = (deg * Math.PI) / 180; return { r: Math.round(cx + radius * k * Math.cos(a)), b: Math.round(cy + radius * k * Math.sin(a)) }; };
+  if (id === 'block') return at(204, -3);
+  if (id === 'jump') return at(204, 12);
   const n = Number(id.slice(1));
-  const inner = n <= 4;
-  const i = inner ? n - 1 : n - 5;
-  const radius = (inner ? 116 : 182) * k;
-  const deg = inner ? 5 + i * 28 : 10 + i * 20;
-  const a = (deg * Math.PI) / 180;
-  return { r: Math.round(cx + radius * Math.cos(a)), b: Math.round(cy + radius * Math.sin(a)) };
+  return n <= 4 ? at(98, -4 + (n - 1) * 32.6) : at(152, -3 + (n - 5) * 23.2);
 }
 
 interface HudState extends Saved {
@@ -84,6 +79,12 @@ function apply() {
   const st = document.documentElement.style, { pos, size } = useHud.getState();
   for (const id of HUD_IDS) { const p = hudPos(id, pos); st.setProperty(`--ui-${id}-r`, p.r + 'px'); st.setProperty(`--ui-${id}-b`, p.b + 'px'); }
   st.setProperty('--ui-s', String(size));
+  // passeio: o pulo vem para perto do botão grande (a não ser que a pessoa tenha escolhido o lugar dele), e ao lado o de abrir as habilidades
+  const main = hudPos('attack', pos), walk = pos.jump ?? { r: main.r + 82 * size, b: Math.max(24, main.b - 20) };
+  const spots: HudPos[] = [{ r: walk.r + 50 * size, b: walk.b }, { r: main.r, b: main.b + 72 * size }, { r: main.r, b: main.b - 72 * size }, { r: main.r + 72 * size, b: main.b + 36 * size }];
+  const free = spots.find((p) => p.b >= 24 && [{ ...main, d: 62 }, { ...walk, d: 44 }].every((o) => Math.hypot(p.r - o.r, p.b - o.b) >= o.d * size)) ?? spots[1];
+  st.setProperty('--ui-jump-walk-r', walk.r + 'px'); st.setProperty('--ui-jump-walk-b', walk.b + 'px');
+  st.setProperty('--ui-peek-r', free.r + 'px'); st.setProperty('--ui-peek-b', free.b + 'px');
 }
 apply();
 useHud.subscribe(apply);

@@ -16,6 +16,17 @@ export function useTouchLandscape() {
   }, []);
   return on;
 }
+/** Janela pequena no computador (mouse): menu e conversa viram botões e a ficha encolhe. */
+export function useCompactWindow() {
+  const q = '(pointer: fine) and (max-width: 1000px), (pointer: fine) and (max-height: 620px)';
+  const [on, setOn] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q), f = () => setOn(matchMedia(q).matches);
+    f(); m.addEventListener('change', f); window.addEventListener('resize', f); // o resize cobre quando o aviso da media query atrasa
+    return () => { m.removeEventListener('change', f); window.removeEventListener('resize', f); };
+  }, []);
+  return on;
+}
 /** Celular em pé (para o aviso de girar). */
 export function useTouchPortrait() {
   const q = '(pointer: coarse) and (orientation: portrait) and (max-width: 600px)';

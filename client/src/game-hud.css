@@ -581,8 +581,8 @@
 .game-ui.touch-land .game-clock .hud-glyph { width: 14px; height: 14px; }
 .game-ui.touch-land .weather-chip, .game-ui.touch-land.in-world .weather-chip { top: max(6px, env(safe-area-inset-top)); right: calc(var(--hud-edge) + 76px); padding: 2px 8px; font-size: 0.72rem; background: #0b1330aa; border: 0; }
 /* o único botão: ☰ */
-.game-ui.touch-land .mobile-menu-btn { display: grid; place-items: center; position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 56px); left: max(10px, env(safe-area-inset-left)); width: 40px; height: 40px; border-radius: 50%; border: 1px solid #b79d61; background: #0b1330cc; color: #f6dfa8; font-size: 1.15rem; z-index: 7; box-shadow: 0 3px 10px #0007; }
-.game-ui.touch-land .mobile-menu-btn .dot { position: absolute; right: 2px; top: 2px; }
+.game-ui:is(.touch-land, .compact) .mobile-menu-btn { display: grid; place-items: center; position: absolute; top: calc(max(8px, env(safe-area-inset-top)) + 56px); left: max(10px, env(safe-area-inset-left)); width: 40px; height: 40px; border-radius: 50%; border: 1px solid #b79d61; background: #0b1330cc; color: #f6dfa8; font-size: 1.15rem; z-index: 7; box-shadow: 0 3px 10px #0007; }
+.game-ui:is(.touch-land, .compact) .mobile-menu-btn .dot { position: absolute; right: 2px; top: 2px; }
 /* ação: ataque menor e habilidades em dois arcos mais juntos */
 .game-ui.touch-land .attack-btn .hud-glyph { width: 30px; height: 30px; }
 .game-ui.touch-land .attack-btn small { display: none; }
@@ -596,7 +596,7 @@
 /* painéis abertos pelo menu: tela cheia */
 .game-ui.touch-land .panel { top: max(6px, env(safe-area-inset-top)); bottom: max(6px, env(safe-area-inset-bottom)); left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); width: auto; z-index: 20; }
 /* menu em tela cheia */
-.game-ui.touch-land .mobile-menu { display: flex; flex-direction: column; gap: 10px; position: fixed; inset: 0; z-index: 30; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: radial-gradient(circle at 30% 20%, #1a2350f5, #070b1cfa); overflow-y: auto; animation: echo-in 0.2s ease-out; }
+.game-ui:is(.touch-land, .compact) .mobile-menu { display: flex; flex-direction: column; gap: 10px; position: fixed; inset: 0; z-index: 30; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: radial-gradient(circle at 30% 20%, #1a2350f5, #070b1cfa); overflow-y: auto; animation: echo-in 0.2s ease-out; }
 .mobile-menu header { display: flex; align-items: baseline; gap: 10px; }
 .mobile-menu header b { font: 600 1.2rem var(--serif); color: #f6dfa8; }
 .mobile-menu header small { color: var(--hud-soft); }
@@ -644,7 +644,7 @@
 .game-ui.touch-land .touch-moves button small { display: none; }
 .game-ui.touch-land .touch-moves button:nth-child(1) { right: var(--ui-jump-r); bottom: var(--ui-jump-b); }
 .game-ui.touch-land .touch-moves button:nth-child(2) { right: var(--ui-block-r); bottom: var(--ui-block-b); }
-.game-ui.touch-land .touch-moves button:nth-child(3) { right: var(--ui-sit-r); bottom: var(--ui-sit-b); }
+.game-ui.touch-land .touch-moves button:nth-child(3) { display: none; } /* sentar mora no menu */
 .game-ui.touch-land .skill-bar .sb-slot:nth-child(1) { right: var(--ui-s1-r); bottom: var(--ui-s1-b); }
 .game-ui.touch-land .skill-bar .sb-slot:nth-child(2) { right: var(--ui-s2-r); bottom: var(--ui-s2-b); }
 .game-ui.touch-land .skill-bar .sb-slot:nth-child(3) { right: var(--ui-s3-r); bottom: var(--ui-s3-b); }
@@ -679,7 +679,7 @@
 
 /* celular deitado: fechar a conversa (o × fica à direita da caixa); com ela aberta, pular/defender/sentar saem de baixo da caixa */
 .chat-close { display: none; }
-.game-ui.touch-land .chat-close { display: grid; place-items: center; position: absolute; left: calc(50% + min(190px, 22vw) + 8px); bottom: 12px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #b79d61; background: #0b1330e6; color: #f6dfa8; font-size: 1.4rem; line-height: 1; z-index: 7; box-shadow: 0 3px 10px #0007; }
+.game-ui:is(.touch-land, .compact) .chat-close { display: grid; place-items: center; position: absolute; left: calc(50% + min(190px, 22vw) + 8px); bottom: 12px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #b79d61; background: #0b1330e6; color: #f6dfa8; font-size: 1.4rem; line-height: 1; z-index: 7; box-shadow: 0 3px 10px #0007; }
 .game-ui.touch-land.chat-open .touch-moves { display: none; }
 .game-ui.touch-land.has-panel .chat-close { display: none; }
 
@@ -822,3 +822,99 @@
 @keyframes cf-rise { 0% { opacity: 0; transform: scale(1.6); } 12% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 @media (max-width: 700px) { .combo-hud .ch-letter { font-size: 2.4rem; } .combo-hud .ch-bar { width: 72px; } .combo-flash { font-size: 1.3rem; } }
 @media (prefers-reduced-motion: reduce) { .combo-hud .ch-letter, .combo-hud .ch-hits, .game-ui .skill-bar .sb-slot.combo { animation: none; } .combo-flash { animation-duration: 0.01s; animation-fill-mode: none; } }
+
+/* ================= tela que se adapta (proposta 3, aprovada em 2026-12-31) =================
+   Celular deitado: `<html data-hud>` vem do HudModeWatcher (ui/AdaptiveHud.tsx) e diz passeio, coleta ou luta.
+   Janela pequena no computador: classe `.compact`, sem modos (as 9 habilidades ficam sempre na barra). */
+.hud-target, .chat-btn, .skills-peek { display: none; }
+
+/* ficha: retrato redondo e barras, sem moldura */
+.game-ui.compact .nameplate { top: 12px; left: 14px; right: auto; width: auto; max-width: none; padding: 0; gap: 10px; background: none; border: 0; box-shadow: none; align-items: center; }
+.game-ui.compact .nameplate::before, .game-ui.compact .nameplate::after,
+.game-ui.compact .nameplate :is(h1, p, .mode), .game-ui.compact .nameplate .leave { display: none; }
+.game-ui:is(.touch-land, .compact) .portrait { display: block; flex: none; width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--hud-gold); outline: 0; box-shadow: 0 0 0 2px #070d24c0, 0 3px 10px #0008; background-size: cover; background-position: 50% 18%; transition: width 0.16s, height 0.16s; }
+.game-ui:is(.touch-land, .compact) .vitals { display: grid; gap: 5px; width: 150px; transition: width 0.16s; }
+.game-ui:is(.touch-land, .compact) .nameplate { backdrop-filter: none; }
+.game-ui:is(.touch-land, .compact) .vitals .vbar { display: block; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.game-ui:is(.touch-land, .compact) .vitals :is(.vbar > span, .vbar > small) { display: none; }
+.game-ui:is(.touch-land, .compact) .vitals .vbar .bar { height: 7px; border: 0; border-radius: 4px; background: #070d24d0; box-shadow: 0 0 0 1px #dcbc7a80; }
+.game-ui:is(.touch-land, .compact) .vitals .vbar.hp .bar { height: 9px; }
+.game-ui:is(.touch-land, .compact) .vitals .vbar.sp { width: 86%; }
+.game-ui:is(.touch-land, .compact) .vitals .vbar.st { width: 72%; }
+.game-ui:is(.touch-land, .compact) .vitals .vbar.st .bar { height: 5px; }
+.game-ui:is(.touch-land, .compact) .vitals .vbar.bond { display: none; }
+.game-ui.compact .mobile-menu-btn { top: 78px; left: 21px; }
+.game-ui.touch-land .mobile-menu-btn { top: calc(max(8px, env(safe-area-inset-top)) + 62px); left: calc(max(10px, env(safe-area-inset-left)) + 7px); }
+
+/* conversa: um botão; aberta, a caixa aparece embaixo */
+.game-ui:is(.touch-land, .compact) .chat-btn { display: grid; place-items: center; position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #dcbc7a99; background: #0a1230c0; color: #f6dfa8; z-index: 6; transition: opacity 0.16s, visibility 0.16s; }
+.game-ui:is(.touch-land, .compact).has-panel .chat-btn { display: none; }
+
+/* botões de ação redondos, com filete de ouro */
+.game-ui.touch-land .attack-btn { width: 78px; height: 78px; border: 2.5px solid var(--hud-gold); background: radial-gradient(circle at 50% 30%, #7a5a24, #2a1c0c); box-shadow: 0 0 0 2px #070d24b0, 0 3px 10px #0008; color: #ffe9b0; }
+.game-ui.touch-land .attack-btn .hud-glyph { width: 40px; height: 40px; }
+.game-ui.touch-land .attack-btn em { position: absolute; bottom: -9px; left: 50%; translate: -50% 0; padding: 0 9px; border-radius: 4px 10px 4px 10px; border: 1px solid #dcbc7a99; background: #0a1230e6; color: #f6e7c4; font: 0.78rem/1.35 var(--serif); white-space: nowrap; }
+.game-ui.touch-land .attack-btn:disabled { opacity: 1; filter: saturate(0.6); }
+.game-ui.touch-land .skill-bar .sb-slot { width: 46px; height: 46px; border-radius: 50%; border: 0; box-shadow: 0 0 0 1.5px var(--hud-gold), 0 0 0 3.5px #070d24b0, 0 4px 9px #0008; transition: opacity 0.14s, visibility 0.14s; }
+.game-ui.touch-land .skill-bar .sb-slot:nth-of-type(n + 6) { width: 42px; height: 42px; }
+.game-ui.touch-land .skill-bar .sb-slot .sb-icon svg { width: 114%; height: 114%; margin: -7%; display: block; }
+.game-ui.touch-land .skill-bar .sb-slot em { right: auto; left: 50%; bottom: 0; translate: -50% 0; }
+.game-ui.touch-land .touch-moves button { width: 40px; height: 40px; padding: 0; place-content: center; background: #0a1230b8; border: 1.5px solid #dcbc7a99; box-shadow: none; transition: opacity 0.14s, visibility 0.14s; }
+
+/* formas de coletar: presas ao lado do botão grande, inteiras na tela */
+.game-ui.touch-land .res-menu.dock { position: absolute; z-index: 8; right: 118px; bottom: max(10px, env(safe-area-inset-bottom)); width: min(300px, 46vw); max-height: calc(100dvh - 20px); overflow-y: auto; }
+.game-ui.touch-land:is(.has-panel, .hud-editing, .chat-open) .res-menu.dock { display: none; }
+/* coletando: a barra vai para o alto e o meio, e as plaquinhas somem até acabar */
+.game-ui.touch-land .ecos-action { top: max(8px, env(safe-area-inset-top)); bottom: auto; width: min(290px, 44vw); }
+.game-ui.touch-land:has(.ecos-action) .res-tag { visibility: hidden; }
+.game-ui .mobile-menu .tm-icon { width: 20px; height: 20px; }
+
+/* alvo: nome e vida no alto, no meio */
+.game-ui.touch-land .hud-target { display: grid; gap: 3px; justify-items: center; position: absolute; z-index: 5; top: max(8px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; width: min(200px, 28vw); pointer-events: none; }
+.hud-target b { font: 600 0.88rem/1.2 var(--serif); color: #f6e7c4; text-shadow: 0 1px 3px #000, 0 0 6px #000a; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-target small { font-size: 0.72rem; color: #dfe4f2; }
+.hud-target .bar { width: 100%; height: 9px; border: 0; border-radius: 4px; background: #070d24d0; box-shadow: 0 0 0 1px #dcbc7a80; overflow: hidden; }
+.hud-target .bar i { display: block; height: 100%; background: linear-gradient(#ff8a6a, #a81f1f); transition: width 0.2s; }
+
+/* mapa e hora: o relógio e o clima vão para o menu no celular */
+.game-ui.touch-land > :is(.game-clock, .weather-chip) { display: none; }
+.game-ui.touch-land .world-map { width: 76px !important; height: 76px !important; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+.game-ui.touch-land .world-map :is(.map-count, [class^='compass-']) { display: none; }
+.game-ui .mobile-menu .game-clock { position: static; margin-left: auto; align-self: center; padding: 2px 10px; font-size: 0.9rem; }
+.game-ui .mobile-menu .game-clock .hud-glyph { width: 17px; height: 17px; }
+.game-ui .mobile-menu .game-clock ~ .close { margin-left: 0; }
+.game-ui .mobile-menu .mm-quest .quest-tracker { display: flex !important; position: static; width: auto; }
+
+/* passeio e coleta: quase nada na tela */
+:root:not([data-hud='luta']) .game-ui.touch-land .skill-bar .sb-slot,
+:root:not([data-hud='luta']) .game-ui.touch-land .touch-moves button:nth-child(2) { opacity: 0; visibility: hidden; pointer-events: none; }
+:root:not([data-hud='luta']) .game-ui.touch-land .portrait { width: 42px; height: 42px; }
+:root:not([data-hud='luta']) .game-ui.touch-land .vitals { width: 74px; }
+:root:not([data-hud='luta']) .game-ui.touch-land .vitals :is(.vbar.sp, .vbar.st) { display: none; }
+:root:not([data-hud='luta']) .game-ui.touch-land .vitals .vbar.hp .bar { height: 6px; }
+:root:not([data-hud='luta']) .game-ui.touch-land .mobile-menu-btn { top: calc(max(8px, env(safe-area-inset-top)) + 50px); left: calc(max(10px, env(safe-area-inset-left)) + 1px); }
+:root:not([data-hud='luta']) .game-ui.touch-land .touch-moves button:nth-child(1) { right: var(--ui-jump-walk-r); bottom: var(--ui-jump-walk-b); }
+:root:not([data-hud='luta']) .game-ui.touch-land .skills-peek { display: grid; place-items: center; position: absolute; z-index: 5; translate: 50% 50%; right: var(--ui-peek-r); bottom: var(--ui-peek-b); width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #dcbc7a99; background: #0a1230b8; color: #f6dfa8; touch-action: none; }
+.skills-peek .hud-glyph { width: 22px; height: 22px; }
+:root[data-hud='luta'] .game-ui.touch-land:not(.chat-open) .chat-btn { opacity: 0; visibility: hidden; }
+.game-ui.touch-land:is(.has-panel, .hud-editing, .chat-open) .skills-peek, .game-ui.touch-land:is(.has-panel, .hud-editing) .hud-target { display: none !important; }
+
+/* janela pequena no computador */
+.game-ui.compact :is(.rail, .travel, .key-hint, .quest-tracker) { display: none; }
+.game-ui.compact .composer-world { display: none; }
+.game-ui.compact.chat-open .composer-world { display: flex; left: 12px; right: auto; bottom: 78px; width: min(380px, calc(100vw - 80px)); }
+.game-ui.compact .chat-close { left: calc(12px + min(380px, 100vw - 80px) + 8px); bottom: 82px; }
+.game-ui.compact .skill-bar { left: calc(50% + 24px); transform: translateX(-50%); bottom: 12px; padding: 0; gap: 5px; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+.game-ui.compact .skill-bar .sb-slot { width: clamp(28px, calc((100vw - 120px) / 9), 44px); height: clamp(28px, calc((100vw - 120px) / 9), 44px); border-radius: 10px; }
+.game-ui.compact .skill-bar .sb-icon svg { width: 100%; height: 100%; }
+.game-ui.compact .location-crest { display: flex; top: 12px; padding: 3px 18px; font-size: 0.92rem; max-width: 26vw; }
+.game-ui.compact .game-clock { top: 12px; right: 130px; padding: 2px 9px; font-size: 0.85rem; }
+.game-ui.compact .game-clock .hud-glyph { width: 16px; height: 16px; }
+.game-ui.compact .weather-chip, .game-ui.compact.in-world .weather-chip { top: 44px; right: 130px; }
+.game-ui.compact .world-map { width: 104px !important; height: 104px !important; top: 12px; right: 14px; }
+.game-ui.compact .world-map .map-count { display: none; }
+.game-ui.compact .mobile-menu .game-clock { display: none; }
+.game-ui.compact .mobile-menu .close { margin-left: auto; }
+.game-ui.compact .panel { top: 12px; bottom: 12px; left: auto; right: 12px; width: min(380px, calc(100vw - 24px)); height: auto; }
+@media (max-width: 620px) { .game-ui.compact .location-crest, .game-ui.compact .game-clock { display: none; } }
+@media (prefers-reduced-motion: reduce) { .game-ui :is(.sb-slot, .portrait, .vitals, .chat-btn, .touch-moves button) { transition: none; } }

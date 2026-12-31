@@ -5,22 +5,26 @@
  *
  * Fecha com Esc, ao escolher, ao andar para outro lugar ou ao clicar no recurso de novo.
  */
+import { createPortal } from 'react-dom';
 import { Html } from '@react-three/drei';
 import { CATEGORIES, MATERIALS, NODE_KINDS, TOOLS, expectedOutcome, type ResourceNode } from '@rules';
 import { useEcos } from '../ecos/ecosStore';
 import { approachBlock } from '../ecos/quickGather';
+import { useTouchLandscape } from '../ui/TouchControls';
 
 export function ResourceChoices({ node, amount, height }: { node: ResourceNode; amount: number; height: number }) {
   // redesenha quando a mochila, as ferramentas ou o recurso mudam
   useEcos((s) => s.view);
+  const touch = useTouchLandscape();
   const k = NODE_KINDS[node.kind];
   const left = Math.floor(amount);
   const now = Date.now();
   const rows = k.approaches.map((ap) => ({ ap, why: approachBlock(node, ap, now), outs: expectedOutcome(node, ap) }));
   const firstOk = rows.findIndex((r) => !r.why);
-  return (
-    <Html position={[0, height, 0]} zIndexRange={[40, 30]} style={{ transform: 'translate(-50%, -100%)' }}>
-      <div className="res-menu" role="menu" aria-label={`Coletar: ${k.name}`} onPointerDown={(e) => e.stopPropagation()}>
+  // celular deitado: em cima do recurso o cartão saía pelo alto da tela; lá ele fica preso ao lado do botão Coletar
+  const dock = touch ? document.querySelector('.game-ui') : null;
+  const card = (
+      <div className={'res-menu' + (dock ? ' dock' : '')} role="menu" aria-label={`Coletar: ${k.name}`} onPointerDown={(e) => e.stopPropagation()}>
         <header>
           <b>{k.name}</b>
           <span className="res-pips" aria-label={`Resta ${left} de ${k.capacity}`}>
@@ -44,6 +48,6 @@ export function ResourceChoices({ node, amount, height }: { node: ResourceNode; 
           </button>
         ))}
       </div>
-    </Html>
   );
+  return <Html position={[0, height, 0]} zIndexRange={[40, 30]} style={{ transform: 'translate(-50%, -100%)' }}>{dock ? createPortal(card, dock) : card}</Html>;
 }

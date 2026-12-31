@@ -395,6 +395,20 @@ Os efeitos deixaram de ser pontos com textura e passaram a usar um motor própri
   sentar embaixo no meio, **☰** abre o menu numa coluna e o botão de conversa abre a caixa no meio, embaixo. Viagem
   (Companion World/Refúgio) no topo, ao centro. Lembrete de quest e dicas de teclado escondidos.
 
+### Tela que se adapta (2026-12-31)
+
+- **Celular deitado, três modos** (regra pura e testada em `ui/hudMode.ts`; quem observa o jogo é o `HudModeWatcher`, em
+  `ui/AdaptiveHud.tsx`, a cada 200 ms): **passeio** (retrato com a vida, ☰, conversa, mapa, pular e o botão grande),
+  **coleta** (perto de um recurso o botão grande vira "Coletar" e abre as formas de coletar; não coleta direto) e **luta**
+  (habilidades, defender, SP/ST e a vida do alvo no alto). A luta começa com monstro bravo perto ou ação de combate e
+  fica 4 s depois da última. O botão da estrela mostra as habilidades sem monstro (curar-se, treinar).
+- O modo vai para `<html data-hud>` e o CSS esconde ou mostra: trocar de modo não redesenha o `App`.
+- Sentar, hora e viagem moram no ☰. As posições escolhidas no editor de botões continuam valendo.
+- **Janela pequena no computador** (`useCompactWindow`, classe `.compact`: mouse e até 1000 px de largura ou 620 px de
+  altura): ficha enxuta, ☰ e conversa em botões (Enter abre e já escreve), 9 habilidades sempre visíveis. Acima disso a
+  tela é a de sempre.
+- `scene/targets.ts` guarda os alvos fora do `Combat.tsx`, para a interface ler sem carregar o 3D.
+
 ## Animações por papel, campo de treino e iluminação (v1.24)
 
 - **O Administrador → Animações** (`ui/AnimStudio.tsx`): para cada Companion com modelo, a lista de papéis
