@@ -86,6 +86,9 @@ export function CompanionModel({ files, world, burstKey, speech, onFail, roam = 
   return <Walker loaded={loaded} world={world} burstKey={burstKey} speech={speech} roam={roam} appendages={appendages ?? null} speed={speed} gear={gear ?? null} />;
 }
 
+/** Por conta própria (sem ordem), não persegue monstro além disto do lugar onde foi deixada (m). */
+const HOME_LEASH = 16;
+
 function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear }: { loaded: LoadedCompanion; world: WorldShape; burstKey: number; speech: string | null; roam: Roam; appendages: AppendageSpec | null; speed: number; gear: Gear | null }) {
   const root = useRef<THREE.Group>(null);
   const pose = useRef<THREE.Group>(null);
@@ -211,6 +214,8 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
 
   // ---- ataque: golpe/magia ao apertar; arco carrega enquanto segura e atira ao soltar
   const charge = useRef(0);
+  /** onde ela foi deixada: o passeio sozinho e a perseguição ficam em volta daqui */
+  const home = useRef({ x: start[0], z: start[1], set: false });
   const cb = useRef({ press: combatInput.pressId, release: combatInput.releaseId, charging: false, held: 0, cd: 0, lunge: 0, want: 0, skill: skillInput.id, ai: { think: 0, skillT: 1, target: null as Target | null, engaged: null as Target | null, fleeFrom: null as Target | null, fleeing: false, hitSeen: 0, lowSaid: 0 }, move: null as null | { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; arc: number }, atkReq: attackRequest.id });
   useEffect(() => { skillInput.body = true; return () => { skillInput.body = false; }; }, []);
   const prof = useMemo(() => basicAttack(gear?.weapon ?? null, gear?.species), [gear?.weapon, gear?.species]);
@@ -340,6 +345,9 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
       }
     }
     let aiYaw: number | null = null;
+    // onde ela foi deixada: acompanha enquanto a pessoa conduz, há ordem, viagem, grupo ou fuga; parada, fica
+    if (driving || s.click || s.player || order || ai.fleeing || roam.goal?.current || socialHold.follow || !home.current.set) home.current = { x: r.position.x, z: r.position.z, set: true };
+    else if (ai.target && !focusT && Math.hypot(ai.target.x - home.current.x, ai.target.z - home.current.z) > HOME_LEASH) ai.target = null; // não persegue para longe
     if (!driving && (ai.fleeFrom || order?.kind === 'flee')) {
       // foge para longe da ameaça (sem ameaça: para longe de onde está, de volta para o começo)
       const from = ai.fleeFrom;
@@ -606,7 +614,9 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
           s.wait = 0.4; s.running = true; // explorando, ela vai correndo
         } else {
           s.running = false;
-          const [wx, wz] = roam.wander(r.position.x, r.position.z);
+          // o passeio sai de onde ela foi deixada, não de onde está: sorteando a partir da posição atual ela ia embora
+          // aos poucos (medido: 60 m, até um chefe nível 60, com a mochila aberta)
+          const [wx, wz] = roam.wander(home.current.x, home.current.z);
           s.target.set(wx, 0, wz);
           s.wait = 3 + Math.random() * 6;
         }
