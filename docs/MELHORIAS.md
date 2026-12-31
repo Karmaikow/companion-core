@@ -19,9 +19,9 @@ Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi c
 - [ ] **Terminar a zona de combate** antes da cidade. *Hoje:* há relevo, fosso e pontes; o que falta está em
   `GUERRA_DE_ASTER.md` (fases A a F, nenhuma marcada).
 - [ ] **Terminar as estruturas da cidade.** *Hoje:* muralha, ruas, 23 casas iguais e 8 prédios. O Bar tem marcador e não tem prédio.
-- [ ] **Texturas da cidade.** Chão pronto na branch `cidade-sombras`, falta aprovar: calçada em volta dos prédios, terra com capim e
+- [ ] **Texturas da cidade.** Chão da cidade feito (2026-12-31): calçada em volta dos prédios, terra com capim e
   praça de lajes. O chão dos arredores continua liso.
-- [ ] **Sombras e efeitos de imagem.** Na mesma branch, só na cidade: sombra de contato ao pé dos prédios e sombra do sol até 24 m
+- [ ] **Sombras e efeitos de imagem.** Feito na cidade (2026-12-31): sombra de contato ao pé dos prédios e sombra do sol até 24 m
   (eram 16). Falta: nuvens passando, e a sombra de contato nos outros mapas.
 
 ## Personagens
