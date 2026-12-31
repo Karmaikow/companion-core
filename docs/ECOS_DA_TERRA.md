@@ -256,6 +256,18 @@ Testado com um usuário descartável, pela função publicada:
 - A Companion precisa estar desperta. No Companion World, ande para o norte do Portal até o Vale dos Ecos.
 - Função: `npm run sync:rules && node scripts/bundle-refuge.mjs`, depois publicar (veja "Operação" em ARQUITETURA.md).
 
+## O golpe da coleta
+
+- **O instante vem da animação** (`client/src/scene/gatherStrike.ts`, com teste): ao carregar o modelo, a altura da mão
+  direita é medida ao longo de uma volta de cada animação de coleta. Mão que despenca = "golpe" (o instante é a chegada
+  embaixo); mão que desce devagar = "puxão" (o instante é o começo da subida). Vale para qualquer clipe escolhido na aba Animações.
+- **A cada golpe** (`gatherHit` → `WorldResources`): som do material, lascas ou folhas (`gatherChips`) e o recurso balança.
+  Quando o servidor confirma, o material voa até a Companion (`gatherReward`). É só aparência: quantidade e tempo não mudam.
+- **Quem golpeia é machado e picareta.** Com foice ou cinzel ela colhe (`gatherAct`). Observando, ela só olha.
+- **Ferramentas de duas mãos** (`twoHanded` em `Equipment.tsx`): o cabo segue a linha entre as mãos da animação.
+  Machado novo com outro modelo: ajustar `hold` e `along`.
+- **Distância:** ela para a 0,7 m da planta, 0,85 m do tronco e 1,25 m da pedra.
+
 ## Limitações conhecidas
 
 - **Posição informada pelo cliente:** o servidor confere o alcance com a posição que o cliente manda; ainda não há simulação de movimento no servidor. Um cliente adulterado pode mentir a posição, mas não o tempo nem a abundância.

@@ -5,6 +5,7 @@
  */
 import { Suspense, useMemo, useRef } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { DEFAULT_ITEMS, ITEM_TYPES, SLOTS_EQ, gripFor, type Bone, type EquipSlot, type ItemDef, type ToolKey } from '@rules';
 import { ItemModel } from './ItemModel';
@@ -60,8 +61,7 @@ function bindRel(bone: THREE.Object3D, root: THREE.Object3D): THREE.Quaternion |
     // osso no mundo na pose de ligação = malha agora × (malha na ligação)⁻¹ × (inversa do osso)⁻¹
     m4.copy(sm.skeleton.boneInverses[i]).invert().premultiply(sm.bindMatrixInverse).premultiply(sm.matrixWorld);
     const bq = new THREE.Quaternion(); m4.decompose(v, bq, sc);
-    root.getWorldQuaternion(rq);
-    found = rq.clone().invert().multiply(bq);
+    found = bq; // já está no espaço do corpo: a pose de ligação não gira com o Companion
   });
   return found;
 }
@@ -105,7 +105,7 @@ function handSocket(hand: THREE.Object3D, root: THREE.Object3D, kind: 'arma' | '
   along.normalize();
   const ip = idx ? at(idx) : null, pp = pin ? at(pin) : null;
   let thumb = ip && pp ? ip.clone().sub(pp) : null;
-  if (!thumb || thumb.lengthSq() < 1e-10) { root.getWorldQuaternion(rq); thumb = new THREE.Vector3(0, 0, 1).applyQuaternion(rq); }
+  if (!thumb || thumb.lengthSq() < 1e-10) thumb = new THREE.Vector3(0, 0, 1); // sem indicador e mindinho: a frente do corpo. A pose de ligação não gira com o Companion; usar o giro de agora entortava o item conforme o lado para onde ele olhava ao equipar
   thumb.sub(along.clone().multiplyScalar(thumb.dot(along))).normalize();
   const n = new THREE.Vector3().crossVectors(along, thumb).normalize();
   const basis = kind === 'arco'
@@ -187,12 +187,28 @@ export function EquipmentLayer({ items, slots, bones, root, charge, modelKey, sh
  * pequeno do mesmo pacote até chegar um modelo próprio. O cinzel ainda usa o desenho de uma faca.
  */
 const like = (type: string) => DEFAULT_ITEMS.find((i) => i.type === type) ?? DEFAULT_ITEMS[0];
+/**
+ * Machado e picareta: a animação de golpear segura o cabo com as DUAS mãos, e a linha entre elas é fixa no espaço da
+ * mão direita (medida no jogo, ±0,03 a volta inteira). O cabo segue essa linha e a lâmina aponta para onde a ponta
+ * anda no instante do golpe; preso como uma arma de uma mão, a cabeça passava por baixo e por trás do recurso.
+ * `hold`: ponto do cabo onde a mão direita segura (m, no modelo); `along`: para onde o cabo aponta no modelo.
+ */
+const HANDLE = new THREE.Vector3(0.16, 0.68, -0.72).normalize();
+const EDGE = new THREE.Vector3(-0.47, -0.6, -0.65).projectOnPlane(HANDLE).normalize();
+function twoHanded(hold: [number, number, number], along: [number, number, number]): ItemDef['grip'] {
+  const straight = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...along).normalize(), new THREE.Vector3(0, 1, 0));
+  const turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(EDGE, HANDLE, new THREE.Vector3().crossVectors(EDGE, HANDLE))).multiply(straight);
+  const e = new THREE.Euler().setFromQuaternion(turn), p = new THREE.Vector3(...hold).applyQuaternion(turn).negate();
+  return { pos: [p.x, p.y, p.z], rot: [e.x, e.y, e.z], scale: 1.2 };
+}
 const TOOL_VISUAL: Record<ToolKey, ItemDef> = {
-  machado: { ...like('maca'), slug: 'gathering-axe-visual', model: { url: '/ecos_machado.glb' }, grip: { pos: [0, 0, 0], rot: [0, 0, 0], scale: 1 } },
-  picareta: { ...like('maca'), slug: 'gathering-pick-visual', model: { url: '/ecos_picareta.glb' }, grip: { pos: [0, 0, 0], rot: [0, 0, 0], scale: 1 } },
+  machado: { ...like('maca'), slug: 'gathering-axe-visual', model: { url: '/ecos_machado.glb' }, grip: twoHanded([0.045, 0.42, -0.016], [-0.04, 0.97, -0.24]) },
+  picareta: { ...like('maca'), slug: 'gathering-pick-visual', model: { url: '/ecos_picareta.glb' }, grip: twoHanded([-0.066, 0.42, 0], [0, 1, 0]) },
   faca: { ...like('faca'), slug: 'gathering-sickle-visual', model: { url: '/ecos_foice.glb' }, grip: { pos: [0, 0, 0], rot: [0, 0, 0], scale: 1 } },
   cinzel: { ...like('faca'), slug: 'gathering-chisel-visual' },
 };
+/** Baixa as ferramentas assim que a pessoa se interessa por um recurso: antes a primeira só aparecia no 2º golpe. */
+export function preloadTools() { for (const t of Object.values(TOOL_VISUAL)) if (t.model) useGLTF.preload(t.model.url); }
 export function GatheringTool({ tool, bones, root }: { tool: ToolKey; bones: GearBones | null; root: React.RefObject<THREE.Group | null> }) {
   return <Attached item={TOOL_VISUAL[tool]} slot="mainhand" bones={bones} root={root} />;
 }

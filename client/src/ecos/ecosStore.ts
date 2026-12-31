@@ -36,7 +36,7 @@ export interface JournalEntry { at: number; text: string; kind: 'clue' | 'gather
 export const toolBelt: { get: (tool: ToolKey) => boolean | undefined } = { get: () => undefined };
 
 /** Onde o Companion está trabalhando (o modelo 3D olha para lá e faz a animação de coleta). */
-export const work = { on: false, at: new THREE.Vector3(), kind: '' };
+export const work = { on: false, at: new THREE.Vector3(), kind: '', /** a ferramenta em uso */ tool: null as ToolKey | null, /** só observando: não mexe no recurso */ look: false };
 
 interface EcosStore {
   view: EcosView | null;
@@ -238,10 +238,10 @@ export const useEcos = create<EcosStore>((set, get) => ({
         }
         if (dist <= reach || walkCheck.d === 0) {
           work.on = true; work.at.set(n.x, 0, n.z); work.kind = NODE_KINDS[n.kind].category;
+          work.look = !!r.inspect; work.tool = approachOf(n, r.approach)?.tool ?? null;
           if (r.inspect) { set({ run: { ...r, phase: 'confirmando' } }); void doInspect(r); return; }
-          // coleta ágil: começa na hora (animação, barra, partes saindo) e avisa o servidor em paralelo. O tempo na
+          // coleta ágil: começa na hora (animação, barra, partes saindo; o som vem de cada golpe, na cena) e avisa o servidor em paralelo. O tempo na
           // tela é o da ação inteira; o servidor aceita a partir de timeSlack dele — a folga cobre o atraso do aviso.
-          playMaterialSound(NODE_KINDS[n.kind].category);
           const go = { ...r, phase: 'coletando' as const, started: Date.now(), pending: true };
           set({ run: go }); startAt = now;
           void start(go);
@@ -285,9 +285,10 @@ export const useEcos = create<EcosStore>((set, get) => ({
 }));
 
 function walkTo(n: ResourceNode) {
-  // para do lado do recurso (não em cima dele)
+  // para do lado do recurso (não em cima dele), à distância do braço: planta de perto, tronco e pedra a uma ferramenta
+  const cat = NODE_KINDS[n.kind].category, near = cat === 'planta' ? 0.7 : cat === 'madeira' ? 0.85 : 1.25;
   const dx = companionFocus.x - n.x, dz = companionFocus.z - n.z, d = Math.hypot(dx, dz) || 1;
-  moveRequest.point.set(n.x + (dx / d) * 1.3, 0, n.z + (dz / d) * 1.3);
+  moveRequest.point.set(n.x + (dx / d) * near, 0, n.z + (dz / d) * near);
   moveRequest.id++;
   myMove = moveRequest.id;
   walkCheck = { at: performance.now(), d: d, tries: walkCheck.tries };
