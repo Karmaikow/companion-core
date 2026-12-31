@@ -90,6 +90,23 @@ export function SummonerStudio() {
       }
     }, asAnims ? 'Animações adicionadas (o tipo vem do nome; confira e salve).' : needsRig ? 'Modelo enviado; fazendo o rig automático…' : 'Modelo enviado. Salve para valer.');
   }
+  /** Solta rabo, asa e pelo presos ao membro errado, sem refazer o rig: as animações continuam. */
+  async function repairSkin() {
+    const model = draft?.model;
+    if (!draft || !model) return;
+    let note = 'Nada preso errado: o modelo ficou como estava.';
+    await run(async () => {
+      const res = await fetch(model.url);
+      if (!res.ok) throw new Error('Não foi possível baixar o modelo (' + res.status + ').');
+      const { fixRigSkin } = await import('../m2m/skinFix');
+      const { file, loosened } = await fixRigSkin(new File([await res.blob()], `${safeName(draft.name)}-rig.glb`, { type: 'model/gltf-binary' }));
+      if (!loosened) return;
+      const up = await uploadWorldAsset(`creatures/${draft.slug}/${Date.now()}-${safeName(file.name)}.glb`, file);
+      edit({ model: { ...model, url: up.url, path: up.path, anims: model.anims.map((a) => (a.url === model.url ? { ...a, ...up } : a)) } });
+      note = 'Pele corrigida. Confira na prévia e salve para valer.';
+    }, '');
+    setMsg((m) => (m?.ok ? { ok: true, text: note } : m));
+  }
   async function uploadArt(f: File) {
     if (!draft) return;
     await run(async () => {
@@ -262,6 +279,7 @@ export function SummonerStudio() {
                   {draft.model && <label className="upload"><input type="file" accept=".glb,model/gltf-binary" multiple disabled={busy} onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; if (fs.length) void uploadModel(fs, true); }} />+ Animações .GLB</label>}
                   <label className="inline">Esqueleto<RigSelect value={rig} onChange={setRig} disabled={busy} /></label>
                   {draft.model && <button className="link" disabled={busy} onClick={() => setRigUrl(draft.model!.url)} title="Encaixa o esqueleto escolhido de novo, sozinho, com as animações dele">refazer o rig automático</button>}
+                  {draft.model && <button className="link" disabled={busy} onClick={() => void repairSkin()} title="Para quando rabo, asa ou pelo esticam junto com as patas">soltar rabo e pelo das patas</button>}
                   {draft.model && <button className="link" onClick={() => edit({ model: undefined })}>tirar modelo</button>}
                   {rigUrl && <AutoRig url={rigUrl} name={draft.name} rig={rig} onClose={() => setRigUrl(null)} onDone={async (file) => { await uploadModel([file], false, true); setRigUrl(null); setMsg({ ok: true, text: 'Rig automático pronto, com as animações do esqueleto. Confira na prévia e salve.' }); }} />}
                 </div>

@@ -4,6 +4,7 @@
  * malha aos ossos e devolve o arquivo para cá (postMessage, mesma origem) — sem ninguém clicar.
  * Companions: o editor retorna o rig humano; o salvamento gera e vincula seu pacote de animações.
  * Monstros: o esqueleto do tipo escolhido e todas as animações do molde dele vão juntos no arquivo.
+ * Antes de entregar, a pele é consertada (`m2m/skinFix`): cabelo, roupa e rabo presos ao membro errado.
  * A janela mostra o editor trabalhando (só para ver; não dá para mexer).
  */
 import { useEffect, useRef, useState } from 'react';
@@ -32,8 +33,11 @@ export function AutoRig({ url, name, rig, onDone, onClose }: {
         exported = true;
         clearTimeout(timer);
         const slug = name.normalize('NFD').replace(/[^\w-]+/g, '_').slice(0, 30) || 'modelo';
-        setSaving(true); setStage('Salvando o modelo riggado…');
-        void Promise.resolve().then(() => doneRef.current(new File([d.buffer!], `${slug}-rig.glb`, { type: 'model/gltf-binary' }), message => { if (alive) setStage(message); }))
+        const raw = new File([d.buffer], `${slug}-rig.glb`, { type: 'model/gltf-binary' });
+        setSaving(true); setStage('Conferindo cabelo, roupa e rabo…');
+        void import('../m2m/skinFix')
+          .then(({ fixRigSkin }) => fixRigSkin(raw)).then((r) => r.file, (e) => { console.warn('pele do rig sem conserto', e); return raw; })
+          .then((file) => { if (alive) setStage('Salvando o modelo riggado…'); return doneRef.current(file, message => { if (alive) setStage(message); }); })
           .catch(e => { if (alive) setError('O rig não foi concluído: ' + (e instanceof Error ? e.message : String(e))); })
           .finally(() => { if (alive) setSaving(false); });
       }

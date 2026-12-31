@@ -149,14 +149,31 @@ export function AdminPanel() {
     } finally { setBusy(false); }
   }
 
+  async function currentRig(job: Job) {
+    const response = await fetch(job.model!.url);
+    if (!response.ok) throw new Error('Não foi possível baixar o modelo atual (' + response.status + ').');
+    return new File([await response.blob()], job.name.replace(/[^\w-]/g, '_') + '-rig.glb', { type: 'model/gltf-binary' });
+  }
+
+  /** Só a pele muda: o esqueleto é o mesmo, então as animações e as escolhas continuam valendo. */
+  async function repairSkin(job: Job) {
+    if (!job.model?.url) return;
+    setBusy(true); setMsg('Corrigindo a pele de ' + job.name + '…');
+    try {
+      const { fixRigSkin } = await import('../m2m/skinFix');
+      const { file, loosened } = await fixRigSkin(await currentRig(job));
+      if (!loosened) { setMsg('Nada para soltar em ' + job.name + ': o modelo ficou como estava.'); return; }
+      const modelPath = await putJobFile(job, file, 'model', 'model/gltf-binary');
+      if (await update(job, job.status, { modelPath })) setMsg('Pele de ' + job.name + ' corrigida (' + loosened + ' pontos soltos). Reabra o jogo para ver.');
+    } catch (e) { setMsg(e instanceof Error ? e.message : 'Falha ao corrigir a pele.'); }
+    finally { setBusy(false); }
+  }
+
   async function repairAnimations(job: Job) {
     if (!job.model?.url) return;
     setBusy(true); setMsg('Abrindo o rig atual de ' + job.name + '…');
     try {
-      const response = await fetch(job.model.url);
-      if (!response.ok) throw new Error('Não foi possível baixar o modelo atual (' + response.status + ').');
-      const file = new File([await response.blob()], job.name.replace(/[^\w-]/g, '_') + '-rig.glb', { type: 'model/gltf-binary' });
-      await finishHumanRig(job, file);
+      await finishHumanRig(job, await currentRig(job));
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Falha ao gerar animações.'); }
     finally { setBusy(false); }
   }
@@ -194,6 +211,7 @@ export function AdminPanel() {
       onUploadAnims={uploadAnims}
       onRequestRig={(job) => setRigJob({ id: job.id, name: job.name, url: job.model!.url, path: null })}
       onRepairAnims={repairAnimations}
+      onRepairSkin={repairSkin}
     />
   );
 
