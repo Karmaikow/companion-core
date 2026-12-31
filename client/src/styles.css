@@ -930,6 +930,7 @@ body:has(.admin), #root:has(.admin) { height: auto; min-height: 100%; overflow: 
 .ecos-tab ul { padding-left: 18px; }
 .bag-row { display: flex; gap: 8px; justify-content: space-between; align-items: center; font-size: 0.85rem; padding: 2px 0; }
 .bag-row input { width: 64px; }
+.bag-drop { display: flex; gap: 12px; white-space: nowrap; }
 .ecos-ok { color: var(--ecos-ok); } .ecos-error { color: var(--ecos-warn); }
 .stages { padding-left: 20px; font-size: 0.85rem; }
 .stages li.done { color: var(--ecos-ok); } .stages li.now { color: var(--ecos-glow); }

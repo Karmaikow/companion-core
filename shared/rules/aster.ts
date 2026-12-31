@@ -401,6 +401,8 @@ export function safeAssetUrl(v: unknown): string | null {
   try { const u = new URL(v); return u.protocol === 'https:' && !u.username && !u.password ? u.href : null; } catch { return null; }
 }
 
+/** Um portão fica na muralha; mais perto do centro que isto (m), foi esquecido. */
+export const GATE_MIN_R = 20;
 export function sanitizeCityLayout(input: unknown): CityLayout {
   const d = (input ?? {}) as Partial<CityLayout>;
   const ids = new Set<string>();
@@ -425,6 +427,8 @@ export function sanitizeCityLayout(input: unknown): CityLayout {
       x: num(m.x, -400, 400, 0), z: num(m.z, -400, 400, 0), rot: num(m.rot, -Math.PI * 4, Math.PI * 4, 0),
       show: SHOWS.includes(m.show as CityShow) ? (m.show as CityShow) : 'ambos',
     };
+    // portão esquecido no meio da praça (marcador criado e não posicionado): seria uma saída em cima do Cristal
+    if (m.kind === 'portao' && Math.hypot(out.x, out.z) < GATE_MIN_R) continue;
     if (m.kind === 'portao') out.gate = GATE_IDS.includes(m.gate as GateId) ? m.gate : 'sul';
     if (m.kind === 'escola') out.school = CITY_SCHOOL_IDS.includes(m.school as CitySchool) ? m.school : 'forja';
     if (m.kind === 'cristal') out.y = num(m.y, 0, 300, CRYSTAL_Y);

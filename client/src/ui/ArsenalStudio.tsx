@@ -7,7 +7,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { arsenalCard } from './arsenalCard';
 import { TIERS, TIER_KEYS, tierOf, DEFAULT_ITEMS, ALL_CATALOG_ITEMS, ITEM_TYPES, ITEM_CATEGORIES, ELEMENT_SETS, RARITIES, ELEMENTS, SLOTS_EQ, DEFAULT_GRIP, sanitizeItem, biomeSlug, basicAttack, isWearable, slotsFor, type ItemDef, type ItemType, type ItemCategory, type Rarity, type Element } from '@rules';
-import { supabase } from '../backend/online';
+import { REFUGE, supabase } from '../backend/online';
 import { boneFor } from '../scene/Equipment';
 import { useCatalog, uploadWorldAsset, safeName } from './catalog';
 import { LookEditor } from './BiomeStudio';
@@ -69,7 +69,7 @@ export function ArsenalStudio() {
   // ADM testa: põe o item publicado na própria bolsa (vai para o Inventário do jogo)
   async function grant() {
     if (!draft) return;
-    const { data, error } = await supabase().functions.invoke('refuge', { body: { action: 'inventory.grant', slug: draft.slug, qty: 1 } });
+    const { data, error } = await supabase().functions.invoke(REFUGE, { body: { action: 'inventory.grant', slug: draft.slug, qty: 1 } });
     if (error) { let m = 'Não deu.'; try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) m = b.error; } catch { /* mantém */ } throw new Error(m); }
     return data;
   }

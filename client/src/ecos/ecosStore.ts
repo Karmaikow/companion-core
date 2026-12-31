@@ -25,7 +25,7 @@ export interface Run { node: string; approach: string; request: string; phase: R
   pending?: boolean;
   /** afinar o eco: quanto antes (−) ou depois (+) de cada pulso foi o toque, em ms; a nota que o servidor devolveu */
   tune?: (number | null)[]; result?: TuneResult }
-export interface Objective { label: string; qty: number; match: { category?: ResCategory; materials?: string[]; prop?: PropKey; min?: Band }; source: 'receita' | 'obra' | 'intencao' }
+export interface Objective { label: string; qty: number; match: { category?: ResCategory; materials?: string[]; prop?: PropKey; min?: Band }; source: 'receita' | 'obra' | 'intencao'; /** objetivo de uma missão: conta o progresso dela, não o que já havia na mochila */ mission?: { slug: string; index: number } }
 export interface Recent { key: string; qty: number; at: number }
 export interface JournalEntry { at: number; text: string; kind: 'clue' | 'gather' | 'craft' | 'obra' | 'jardim' | 'info' }
 

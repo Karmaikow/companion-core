@@ -13,6 +13,7 @@ import {
 } from '../ecos/ecosStore';
 import { findNode } from '../ecos/worldNodes';
 import { quickGather } from '../ecos/quickGather';
+import { missionCount, useMissions } from '../missions/missionsStore';
 import { useGame } from '../store';
 
 const PHASE_LABEL: Record<RunPhase, string> = { andando: 'Indo até lá…', coletando: 'Coletando…', confirmando: 'Confirmando no servidor…', concluido: 'Concluído', interrompido: 'Interrompido', erro: 'Não deu' };
@@ -22,6 +23,8 @@ function objectiveCount(): number {
   const s = useEcos.getState();
   if (!s.objective) return 0;
   if (s.objective.source === 'intencao') return s.auto.got;
+  const mission = missionCount(s.objective, useMissions.getState().view);
+  if (mission !== null) return mission;
   return bagBatches(s.view).filter((b) => matchesObjective(s.objective!.match, b)).reduce((a, b) => a + b.qty, 0);
 }
 

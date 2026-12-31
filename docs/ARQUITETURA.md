@@ -874,3 +874,12 @@ Prompt com o mundo de fantasia, regra explícita de pronomes ("mim" = a pessoa; 
   `ui/godMode.ts`, `scene/god.ts`): ação `whoami` do servidor diz se a conta é ADM; só então aparece o botão ⚡ no jogo, com
   poderes (vida/SP/stamina cheios, sem recarga, dano ×20), invocar monstros do Invocador perto de você, dar itens do Arsenal
   (`inventory.grant`), trocar o modelo 3D por um da Fábrica (só na aba) e dar habilidades da Forja (valem na barra 1–9).
+
+## Região da função e portais seguros (2026-12-30)
+
+- A função `refuge` é chamada com `?forceFunctionRegion=us-west-2` (`REFUGE` em `client/src/backend/online.ts`): roda ao lado
+  do banco. Perto do jogador, cada ida e volta ao banco cruzava o continente (medido do Brasil: 2–3 s contra 0,6–1 s).
+  Se o banco mudar de região, mudar ali.
+- `spawnBlocked` (`shared/rules/worldgen.ts`): criatura não nasce a menos de 30 m do Portal do Refúgio nem de 45 m da Estrada
+  para Áster (`SPAWN_SAFE`), além das trilhas e pedras-guia.
+- Parada, a Companion passeia em volta de onde foi deixada e, sem ordem, não persegue monstro a mais de 16 m dali.

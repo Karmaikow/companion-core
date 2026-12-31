@@ -107,7 +107,7 @@ function MissionCard({ m, at }: { m: MissionEntry; at: MissionGiver }) {
               {live && <><span className="mission-count">{have}/{o.qty}</span><div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={o.qty} aria-valuenow={have}><i style={{ width: `${Math.min(100, (have / o.qty) * 100)}%` }} /></div></>}
               {m.status === 'ativa' && o.kind === 'entregar' && !done && (here ? <Deliver m={m} idx={i} at={at} /> : <small className="hint">Entregue na {where}.</small>)}
               {m.status === 'ativa' && o.kind !== 'entregar' && !done && (o.kind === 'coletar') && (
-                <button type="button" className="link" onClick={() => { useEcos.getState().setObjective({ label: objectiveLabel(o, missionNames), qty: o.qty - have, match: { category: o.category, materials: o.material ? [o.material] : undefined, prop: o.prop, min: o.min }, source: 'receita' }); useGame.getState().toast('Objetivo de coleta marcado', 'soft'); }}>marcar na coleta</button>
+                <button type="button" className="link" onClick={() => { useEcos.getState().setObjective({ label: objectiveLabel(o, missionNames), qty: o.qty, match: { category: o.category, materials: o.material ? [o.material] : undefined, prop: o.prop, min: o.min }, source: 'receita', mission: { slug: m.def.slug, index: i } }); useGame.getState().toast('Objetivo de coleta marcado', 'soft'); }}>marcar na coleta</button>
               )}
             </li>
           );

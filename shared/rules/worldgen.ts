@@ -228,3 +228,11 @@ export function layerRole(world: CompanionWorld, key: string): { biome: BiomeCon
   return asset ? { biome, asset, role: asset.role } : null;
 }
 
+/** Em volta dos portais ninguém nasce (m): quem chega precisa de chão seguro. Um chefe nível 60 nascia a 20 m da Estrada para Áster. */
+export const SPAWN_SAFE = { home: 30, aster: 45 } as const;
+/** Lugar onde criatura não nasce: trilhas, pedras-guia e a volta dos portais. */
+export function spawnBlocked(cw: CompanionWorld, x: number, z: number): boolean {
+  if (Math.hypot(x, z) < SPAWN_SAFE.home || Math.hypot(x - ASTER_GATE.x, z - ASTER_GATE.z) < SPAWN_SAFE.aster) return true;
+  const { site } = cw.regionAt(x, z);
+  return cw.dirtAt(x, z) > 0.35 || Math.hypot(x - site.x, z - site.z) < 5;
+}

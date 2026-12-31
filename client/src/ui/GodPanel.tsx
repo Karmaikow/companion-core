@@ -10,7 +10,7 @@ import {
   NODE_KINDS, CATEGORIES, CHUNK, chunkResources, nodeAvailable, nodeEnvAt, nodeName,
   type CityLayout, type CompanionWorld, type Element, type ItemCategory, type SpeciesKey, type WorldNode,
 } from '@rules';
-import { supabase } from '../backend/online';
+import { REFUGE, supabase } from '../backend/online';
 import { useGame } from '../store';
 import { companionFocus } from '../scene/world';
 import { brain } from '../scene/brain';
@@ -37,7 +37,7 @@ export function GodMode({ inWorld, ...where }: { inWorld: boolean } & Where) {
     if (DEV_FORCE) { useGod.getState().setAdmin(true); return; }
     if (!online) { useGod.getState().setAdmin(false); return; }
     let alive = true;
-    supabase().functions.invoke('refuge', { body: { action: 'whoami' } }).then(({ data }) => { if (alive) useGod.getState().setAdmin(!!(data as { admin?: boolean } | null)?.admin); }, () => {});
+    supabase().functions.invoke(REFUGE, { body: { action: 'whoami' } }).then(({ data }) => { if (alive) useGod.getState().setAdmin(!!(data as { admin?: boolean } | null)?.admin); }, () => {});
     return () => { alive = false; };
   }, [online]);
   if (!admin) return null;

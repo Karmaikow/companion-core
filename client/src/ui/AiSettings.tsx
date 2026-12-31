@@ -3,7 +3,7 @@
  * Grava na tabela ai_settings pela função (a chave nunca volta inteira ao navegador) e vale para todos em até 30 s.
  */
 import { useEffect, useState } from 'react';
-import { supabase } from '../backend/online';
+import { REFUGE, supabase } from '../backend/online';
 import { LiveActions, ask, useAdminDirty } from './adminKit';
 
 type Provider = 'auto' | 'anthropic' | 'groq' | 'openai' | 'gemini' | 'openrouter' | 'nvidia' | 'custom';
@@ -27,7 +27,7 @@ const KEY_HELP: Record<string, string> = {
 };
 
 async function call<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase().functions.invoke('refuge', { body: { action, ...extra } });
+  const { data, error } = await supabase().functions.invoke(REFUGE, { body: { action, ...extra } });
   if (error) {
     let msg = 'Falha ao falar com o servidor.';
     try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) msg = b.error; } catch { /* mantém */ }
