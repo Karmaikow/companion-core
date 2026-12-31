@@ -3,7 +3,9 @@ import { fetchCatalog, fetchGameConfig } from './backend/catalog';
 import { canCompleteEquipment, masculinize, ELEMENTS, derivePalette, refugeFeatures, animKind, sanitizeBiome, sanitizeCreature, makeCompanionWorld, worldBiomeList, characterSheet, sanitizeItem, DEFAULT_ITEMS, ALL_CATALOG_ITEMS, isWearable, validateEquipped, equipmentBonus, equippedItems, ITEM_TYPES, sanitizeWeather, weatherAt, WEATHERS, DEFAULT_WEATHER, DEFAULT_BIOME_WEATHER, type ItemDef, type WeatherConfig, WORLD_SEED, DEFAULT_CREATURES, type BiomeConfig, type CreatureDef, type WorldSite,
   ASTER_GATE, DEFAULT_CITY_LAYOUT, OUT_ARRIVAL, OUT_GATE_ARRIVE, cityArrival, outskirtsGatePoint, sanitizeCityLayout, type CityLayout, type CityState } from '@rules';
 import type { AsterTravel } from './scene/AsterScene';
-import { WorldMap } from './ui/WorldMap';
+import { WorldMap, useMap } from './ui/WorldMap';
+import { Star } from './ui/mapIcons';
+import { citySheet, outskirtsSheet, worldSheet } from './ui/mapData';
 import { stableSeed, teleport } from './scene/world';
 import { useGame, type Tab } from './store';
 import { Icon } from './ui/icons';
@@ -18,7 +20,7 @@ import { SettingsPanel } from './ui/SettingsPanel';
 import { EcosPanel } from './ui/EcosPanel';
 import { MissionsPanel } from './ui/MissionsPanel';
 import { PactoPanel } from './ui/PactoPanel';
-import { LocationHud, QuestTracker } from './ui/GameHud';
+import { GameClock, LocationHud, QuestTracker } from './ui/GameHud';
 import { ChatComposer } from './ui/ChatComposer';
 import { Joystick, RotateHint, useTouchLandscape } from './ui/TouchControls';
 import { useSkills } from './ui/skillState';
@@ -64,6 +66,8 @@ const TAB_GROUPS: { label: string; tabs: { key: Tab; label: string }[] }[] = [
   { label: 'Sistema', tabs: [{ key: 'settings', label: 'Ajustes' }] },
 ];
 const TABS = TAB_GROUPS.flatMap((g) => g.tabs);
+/** telas que o painel do mapa abre */
+const MAP_MENU: Tab[] = ['missoes', 'bond', 'inventory', 'forja', 'pacto', 'skills', 'ecos', 'settings'];
 
 function quality(): 'high' | 'low' {
   const q = new URLSearchParams(location.search).get('q');
@@ -285,13 +289,16 @@ export function App() {
   useEffect(() => { void useChests.getState().loadCity(); return pollWhenVisible(() => void useChests.getState().loadCity(), 300_000); }, []);
   const cityState: CityState = forcedDown ? 'destruida' : realCity ?? 'normal';
   const godAdmin = useGod((g) => g.admin);
+  const mapOpen = useMap((m) => m.open);
   useEffect(() => {
-    if (!inAster && !godAdmin) return; // o Administrador precisa dos lugares da cidade para o teleporte
+    if (!inAster && !godAdmin && !mapOpen) return; // o Administrador precisa dos lugares da cidade para o teleporte, e o mapa, para a aba de Áster
     let alive = true;
     fetchCatalog<{ data: unknown }>('city')
       .then((rows) => { const d = rows[0]?.data; if (alive && d) setCityLayout(sanitizeCityLayout(d)); }, () => {});
     return () => { alive = false; };
-  }, [inAster, godAdmin]);
+  }, [inAster, godAdmin, mapOpen]);
+  const sheets = useMemo(() => [citySheet(cityLayout, cityState), worldSheet(companionWorld, discovered), outskirtsSheet()], [companionWorld, discovered, cityLayout, cityState]);
+  const mapSheet = sheets.find((s) => s.key === place);
   const goAster = () => { setArrive({ x: OUT_ARRIVAL.x, z: OUT_ARRIVAL.z - 6 }); setTravelKey((k) => k + 1); setPlace('arredores'); setExplore(false); toast('Arredores de Áster, a Cidade-Farol.', 'gold'); };
   const asterTravel = (t: AsterTravel) => {
     setTravelKey((k) => k + 1);
@@ -428,7 +435,7 @@ export function App() {
   const bookMenu: BookMenu = { tabs: TABS.filter((t) => t.key !== 'chat' && !hiddenTab(t.key)), current: tab ?? 'inventory', go: (t) => setTab(t) };
 
   return (
-    <div className={'app game-ui' + (tab === 'chat' && !minimized ? ' has-panel' : '') + (place === 'world' ? ' in-world' : '') + (model ? ' with-vitals' : '') + (touchLand ? ' touch-land' : '') + (hudEditing ? ' hud-editing' : '') + (railOpen ? ' rail-open' : '') + (chatOpen ? ' chat-open' : '')}>
+    <div className={'app game-ui' + (tab === 'chat' && !minimized ? ' has-panel' : '') + (place !== 'refuge' ? ' in-world' : '') + (model ? ' with-vitals' : '') + (touchLand ? ' touch-land' : '') + (hudEditing ? ' hud-editing' : '') + (railOpen ? ' rail-open' : '') + (chatOpen ? ' chat-open' : '')}>
       <div className="stage">
         <SafeStage>
         <Suspense fallback={null}>
@@ -533,7 +540,16 @@ export function App() {
               <small>{bowEquipped ? 'segure' : 'F'}</small>
             </button>
           )}
-          {place === 'world' && <WorldMap world={companionWorld} discovered={discovered} />}
+          {mapSheet && <WorldMap key={mapSheet.key} sheet={mapSheet} sheets={sheets} clock={<GameClock />} side={<>
+            <div className="map-who">
+              {snap?.visualJob?.artUrl ? <div className="portrait art" style={{ backgroundImage: `url("${snap.visualJob.artUrl}")` }} /> : <div className="portrait" style={{ background: `radial-gradient(circle at 50% 45%, #fff 0 12%, ${visual.color} 40%, transparent 72%)` }} />}
+              <div><strong>{d.name ?? 'Núcleo sem nome'}</strong><span>{c.stage === 'awakened' ? 'Primeira forma' : 'Partículas'}</span><span>Vínculo {c.bond.level}</span></div>
+            </div>
+            {model && <VitalsBars bondRatio={c.bond.ratio} bondLevel={c.bond.level} />}
+            <nav aria-label="Outras telas">
+              <span className="on" aria-current="page"><Star />Mapa</span>
+              {MAP_MENU.filter((k) => !hiddenTab(k)).map((k) => <button key={k} type="button" onClick={() => { useMap.setState({ open: false }); setTab(k); }}><Icon tab={k} />{TABS.find((t) => t.key === k)?.label}</button>)}
+            </nav></>} />}
           {place === 'world' && c.stage === 'awakened' && <EcosHud panelOpen={!!tab} />}
           {place === 'world' && regionName && <div className="region-banner" key={regionName}>{regionName}</div>}
           {/* a fala aparece num balão sobre a cabeça do Companion (na cena); aqui só para leitores de tela */}

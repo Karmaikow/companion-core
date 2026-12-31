@@ -417,7 +417,6 @@ body:has(.admin), #root:has(.admin) { height: auto; min-height: 100%; overflow: 
   .travel button { white-space: nowrap; padding: 8px 14px; font-size: 0.92rem; }
   .app.has-panel .travel { display: none; }
   .world-map { top: calc(86px + env(safe-area-inset-top)); width: 110px !important; height: 110px !important; }
-  .world-map.big { width: min(300px, calc(100vw - 28px)) !important; height: min(300px, calc(100vw - 28px)) !important; }
   .app.has-panel .world-map { right: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .region-banner { animation: none; } }
