@@ -232,6 +232,19 @@ export function rollDrops(c: CreatureDef, rng: () => number): { item: string; qt
   return out;
 }
 
+/**
+ * Confere a derrota que o cliente diz ter feito: o monstro precisa existir e o nível fica dentro da faixa em que ele
+ * aparece (o nível vira XP e Lumes; antes valia qualquer um até 60). `free`: administrador, que invoca monstros em
+ * qualquer nível no Modo GOD. Devolve null se o monstro não existe.
+ */
+export function checkKillClaim(defs: readonly CreatureDef[], slug: unknown, level: unknown, free = false): { def: CreatureDef; level: number } | null {
+  const def = typeof slug === 'string' ? defs.find((d) => d.slug === slug) : undefined;
+  if (!def) return null;
+  const [lo, hi] = free ? [1, 60] : def.level;
+  const l = typeof level === 'number' && Number.isFinite(level) ? Math.round(level) : lo;
+  return { def, level: Math.min(hi, Math.max(lo, l)) };
+}
+
 // ---------------------------------------------------------------------------
 // Aparições no mundo (determinísticas por chunk)
 // ---------------------------------------------------------------------------
