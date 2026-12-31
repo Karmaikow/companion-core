@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { buildCreaturePrompt, CREATURE_RIGS, type CreatureRig } from '@rules';
-import { supabase } from '../backend/online';
+import { REFUGE, supabase } from '../backend/online';
 
 /** Reduz a imagem (lado maior 768 px, JPEG) para mandar à IA. */
 async function shrink(file: File): Promise<string> {
@@ -40,7 +40,7 @@ export function CreaturePromptGen({ name, color, element, rig, onRig }: { name: 
     if (!img) return;
     setBusy(true); setNote(null);
     try {
-      const { data, error } = await supabase().functions.invoke('refuge', { body: { action: 'admin.ai.describe', image: img, kind: CREATURE_RIGS[rig].label } });
+      const { data, error } = await supabase().functions.invoke(REFUGE, { body: { action: 'admin.ai.describe', image: img, kind: CREATURE_RIGS[rig].label } });
       if (error) throw new Error('Falha ao falar com o servidor.');
       const r = data as { ok: boolean; description?: string; error?: string };
       if (!r.ok || !r.description) throw new Error(r.error ?? 'Sem descrição.');

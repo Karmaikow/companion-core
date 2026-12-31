@@ -8,11 +8,11 @@ import {
   resolveAster, cleanProgress, rebuildRatio, needText, DEFAULT_ASTER, CHEST_TIERS, MATERIALS, CATEGORIES, CRYSTALS_LABEL,
   type AsterConfig, type ChestTier, type CityRebuild,
 } from '@rules';
-import { supabase } from '../backend/online';
+import { REFUGE, supabase } from '../backend/online';
 import { LiveActions, ask, useAdminDirty } from './adminKit';
 
 async function invoke(action: string, extra: Record<string, unknown> = {}) {
-  const { data, error } = await supabase().functions.invoke('refuge', { body: { action, ...extra } });
+  const { data, error } = await supabase().functions.invoke(REFUGE, { body: { action, ...extra } });
   if (error) {
     let msg = 'Falha ao falar com o servidor.';
     try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) msg = b.error; } catch { /* mantém */ }

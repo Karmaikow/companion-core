@@ -36,10 +36,17 @@ async function renewSession(): Promise<boolean> {
   throw new SessionExpired(SESSION_EXPIRED_TEXT);
 }
 
+/**
+ * A função roda ao lado do banco (Oregon). Por padrão ela roda perto do jogador, e cada resposta faz várias idas e voltas
+ * ao banco: medido do Brasil, 2–3 s lá contra 0,6–1 s aqui. Vai na URL (o cabeçalho x-region não passa no CORS da função).
+ * Mudar o banco de região pede mudar aqui.
+ */
+export const REFUGE = 'refuge?forceFunctionRegion=us-west-2';
+
 export class OnlineBackend implements Backend {
   readonly kind = 'online' as const;
   private async call(action: string, extra: Record<string, unknown> = {}, retry = true): Promise<Snapshot> {
-    const { data, error } = await supabase().functions.invoke('refuge', { body: { action, ...extra } });
+    const { data, error } = await supabase().functions.invoke(REFUGE, { body: { action, ...extra } });
     if (error) {
       const res = (error as { context?: Response }).context;
       let message = 'O Refúgio não respondeu. Verifique a conexão e tente de novo.';

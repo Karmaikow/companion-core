@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ELEMENTS, SPECIES, STATS, STAT_KEYS, RESONANCES, QUESTS, type Discoveries, type IdentityContractV1, type SpeciesKey, type StatKey } from '@rules';
-import { supabase } from '../backend/online';
+import { REFUGE, supabase } from '../backend/online';
 import { keyLabel } from './PactoPanel';
 import type { Job } from './AdminPanel';
 import { Icon, ListSearch, matches } from './adminKit';
@@ -20,7 +20,7 @@ interface Detail {
 }
 
 async function call<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
-  const { data, error } = await supabase().functions.invoke('refuge', { body: { action, ...extra } });
+  const { data, error } = await supabase().functions.invoke(REFUGE, { body: { action, ...extra } });
   if (error) {
     let msg = 'Falha ao falar com o servidor.';
     try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) msg = b.error; } catch { /* mantém */ }

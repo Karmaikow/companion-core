@@ -10,7 +10,7 @@ import {
   sanitizeItem, biomeSlug, isWearable, itemIconUrl, itemCardUrl,
   type ItemDef, type ItemType, type ItemCategory, type Rarity, type Element,
 } from '@rules';
-import { supabase } from '../backend/online';
+import { REFUGE, supabase } from '../backend/online';
 import { useCatalog, uploadWorldAsset, safeName, type CatalogRow } from './catalog';
 import { EditorHead, ListSearch, StudioActions, ask, matches, useAdminDirty } from './adminKit';
 
@@ -217,7 +217,7 @@ export function ItemStudio() {
 
   async function grant() {
     if (!draft) return;
-    const { data, error } = await supabase().functions.invoke('refuge', { body: { action: 'inventory.grant', slug: draft.slug, qty: 1 } });
+    const { data, error } = await supabase().functions.invoke(REFUGE, { body: { action: 'inventory.grant', slug: draft.slug, qty: 1 } });
     if (error) {
       let m = 'Não foi possível enviar para a bolsa.';
       try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) m = b.error; } catch { /* mantém */ }

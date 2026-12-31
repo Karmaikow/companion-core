@@ -8,7 +8,7 @@ import { flushSync } from 'react-dom';
 import { buildArtPrompt, animKind } from '@rules';
 import { AdminDialogHost, AdminDirty, Icon, ask } from './adminKit';
 import './admin.css';
-import { supabase } from '../backend/online';
+import { REFUGE, supabase } from '../backend/online';
 import { BiomeStudio } from './BiomeStudio';
 import { CityStudio } from './CityStudio';
 import { ForgeStudio } from './ForgeStudio';
@@ -50,7 +50,7 @@ const GROUPS: { label: string; views: View[] }[] = [
 const DIRTY_ASK = 'Há alterações não salvas nesta aba. Se sair agora, elas se perdem.';
 
 async function call(action: string, extra: Record<string, unknown> = {}): Promise<{ jobs: Job[] }> {
-  const { data, error } = await supabase().functions.invoke('refuge', { body: { action, ...extra } });
+  const { data, error } = await supabase().functions.invoke(REFUGE, { body: { action, ...extra } });
   if (error) {
     let msg = 'Falha ao falar com o servidor.';
     try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) msg = b.error; } catch { /* mantém */ }
