@@ -27,8 +27,8 @@ Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi c
 ## Personagens
 - [x] **Animação de coleta** (2026-12-31, branch `animacao-coleta`): golpe, som, lascas e tremor do recurso no mesmo instante;
   ferramenta presa certo na mão; o material voa até a Companion. Ver "O golpe da coleta" em `ECOS_DA_TERRA.md`.
-- [ ] **Melhor forma de rig e de criar 3D.** Pesquisar o que há hoje e comparar com o atual (Mesh2Motion na Fábrica,
-  `autorig-companions.md`; modelos do Tripo) usando um personagem do jogo.
+- [x] **Melhor forma de rig e de criar 3D** (2026-12-31, branch `rig-pele`): continua malha do gerador + Mesh2Motion, agora com
+  conserto da pele (cabelo e roupa presos aos braços). Ver `autorig-companions.md`. Falta: aplicar na Mayuna pela Fábrica.
 
 ## Achado em teste
 - [ ] Engasgos de até 3,7 s ao trocar de mapa.

@@ -37,8 +37,14 @@ export async function finishHumanRigJob(
   file: File,
   updateJob: (job: Job, status: string, extra: Record<string, unknown>) => Promise<boolean>,
   progress: (message: string) => void,
+  /** rig recém-feito pelo Mesh2Motion: a pele ainda precisa do conserto (`skinFix`) */
+  opts: { fresh?: boolean } = {},
 ) {
   const { prepareRigPackage } = await import('../m2m/rigPackage');
+  if (opts.fresh) {
+    progress('Soltando cabelo e roupa dos braços…');
+    file = (await (await import('../m2m/skinFix')).fixRigSkin(file)).file;
+  }
   const pack = await prepareRigPackage(file, progress);
   progress('Enviando modelo e animações…');
   const modelPath = await putJobFile(job, file, 'model', 'model/gltf-binary');
@@ -75,6 +81,7 @@ export interface FactoryJobProps {
   onUploadAnims: (job: Job, files: File[]) => Promise<boolean>;
   onRequestRig: (job: Job) => void;
   onRepairAnims: (job: Job) => Promise<void>;
+  onRepairSkin: (job: Job) => Promise<void>;
 }
 
 export function FactoryJobView({
@@ -86,7 +93,9 @@ export function FactoryJobView({
   onUploadAnims,
   onRequestRig,
   onRepairAnims,
+  onRepairSkin,
 }: FactoryJobProps) {
+  const live = j.status === 'approved';
   const copy = (text: string) => void navigator.clipboard?.writeText(text);
 
   async function saveAnimKinds(changes: { path: string; kind: string }[]) {
@@ -152,6 +161,7 @@ export function FactoryJobView({
             <summary>Ferramentas do rig</summary>
             <button className="ghost" disabled={busy} onClick={() => onRequestRig(j)} title="Encaixa o esqueleto humano de novo, sozinho (se o rig do modelo saiu torto)">Refazer o rig automático</button>
             <button className="ghost" disabled={busy} onClick={() => void onRepairAnims(j)}>Gerar animações deste rig</button>
+            <button className="ghost" disabled={busy} onClick={() => void ask({ title: `Soltar cabelo e roupa de ${j.name}?`, body: live ? 'O modelo corrigido entra no jogo agora. O arquivo atual continua guardado.' : 'O modelo corrigido substitui o atual neste pedido. O arquivo atual continua guardado.', confirm: 'Corrigir' }).then((ok) => { if (ok) void onRepairSkin(j); })} title="Para quando cabelo, saia ou capa esticam junto com os braços e as pernas">Soltar cabelo e roupa dos braços</button>
           </details>
         )}
       </div>
@@ -171,7 +181,6 @@ export function FactoryJobView({
     jogo: <RefugeBiomePicker companionId={j.companionId} />,
   };
 
-  const live = j.status === 'approved';
   const foot = (
     <div className="studio-foot section">
       <div className="studio-foot-state">
