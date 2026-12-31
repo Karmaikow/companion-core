@@ -407,6 +407,9 @@ Os efeitos deixaram de ser pontos com textura e passaram a usar um motor própri
 - **Janela pequena no computador** (`useCompactWindow`, classe `.compact`: mouse e até 1000 px de largura ou 620 px de
   altura): ficha enxuta, ☰ e conversa em botões (Enter abre e já escreve), 9 habilidades sempre visíveis. Acima disso a
   tela é a de sempre.
+- **Cor da interface: vidro suave.** Fundo `#0d1726` a uns 70%, com o mundo aparecendo por trás, filete de ouro fino
+  (`.deco` e `--hud-ink` em `game-hud.css`). Nada de azul saturado e fechado em peça nova. A janela grande do mapa fica de
+  fora: tem arte própria.
 - `scene/targets.ts` guarda os alvos fora do `Combat.tsx`, para a interface ler sem carregar o 3D.
 
 ## Animações por papel, campo de treino e iluminação (v1.24)
