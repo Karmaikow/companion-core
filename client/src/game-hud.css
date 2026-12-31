@@ -138,8 +138,9 @@
 /* ---------- minimapa, clima e viagem ---------- */
 .game-ui .world-map { top: calc(var(--hud-top) + 48px); right: var(--hud-edge); width: 156px !important; height: 156px !important; border-radius: 50%; border: 3px solid var(--hud-gold); overflow: visible; outline: 2px solid #0b1330; outline-offset: 3px; box-shadow: 0 0 0 6px #8b7449, 0 10px 22px #0007; background: #10183a; z-index: 3; }
 .game-ui .world-map canvas { border-radius: 50%; }
-.game-ui .world-map.big { width: 300px !important; height: 300px !important; z-index: 8; }
-.game-ui .world-map .map-count { left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; font-size: 0.6rem; background: #0b1330d9; border: 1px solid #b79d61; color: #fff0cb; padding: 1px 6px; }
+.game-ui .world-map .map-count.up { bottom: auto; top: 12px; }
+.game-ui .world-map:hover { border-color: var(--hud-gold-2); }
+.game-ui .world-map .map-count { left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; font-size: 0.72rem; background: #0b1330e6; border: 1px solid #b79d61; color: #fff0cb; padding: 1px 6px; }
 .game-ui .world-map [class^='compass-'] { position: absolute; z-index: 2; font: 700 0.8rem var(--serif); color: #f5d68e; background: #0b1330; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid #a58c57; transform: rotate(45deg); border-radius: 3px; }
 .game-ui .world-map [class^='compass-'] > b { transform: rotate(-45deg); }
 .game-ui .world-map .compass-n { top: -12px; left: calc(50% - 10px); }
@@ -147,6 +148,33 @@
 .game-ui .world-map .compass-e { right: -12px; top: calc(50% - 10px); }
 .game-ui .world-map .compass-w { left: -12px; top: calc(50% - 10px); }
 .game-ui.has-panel .world-map { display: none; }
+/* mapa grande: a folha e a lista de lugares (ao lado; embaixo em tela estreita) */
+.map-back { position: fixed; inset: 0; z-index: 46; display: grid; place-items: center; padding: 14px; background: #04071acc; animation: echo-in 0.15s ease-out; }
+.game-ui .map-sheet { position: relative; display: grid; grid-template: auto minmax(0, 1fr) / auto 270px; gap: 10px 14px; padding: 14px 18px 18px; border-radius: 6px 18px 6px 18px; --map: min(720px, calc(100vw - 350px), calc(100dvh - 110px)); }
+.map-sheet header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+.map-sheet h2 { margin: 0; font: 600 1.3rem var(--serif); color: #f6dfa8; }
+.map-close { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--hud-gold); background: #0b1330; color: #f6dfa8; font-size: 1.4rem; line-height: 1; }
+.map-sheet > canvas { width: var(--map); height: var(--map); border: 1px solid var(--hud-gold); border-radius: 4px; touch-action: manipulation; }
+.map-sheet section { height: var(--map); overflow-y: auto; scrollbar-width: thin; }
+.map-sheet ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.map-sheet li button { width: 100%; display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 9px; min-height: 44px; padding: 5px 8px; text-align: left; border: 1px solid transparent; border-radius: 4px 10px 4px 10px; background: #1a2350; color: #f4ead2; font: 0.95rem var(--serif); }
+.map-sheet li button:hover { background: #26306a; }
+.map-sheet li button.on { border-color: var(--hud-gold); background: #35407c; }
+.map-sheet li b, .map-sheet li small { display: block; }
+.map-sheet li b { font-weight: 600; }
+.map-sheet li small { font-size: 0.76rem; color: var(--hud-soft); }
+.map-sheet li em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+.map-ico { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid; border-radius: 50%; background: #0f1838; font-size: 0.85rem; line-height: 1; }
+.map-help { margin: 0; font-size: 0.82rem; color: var(--hud-soft); }
+.map-help i { font-style: normal; color: #ff8aa6; }
+@media (max-width: 720px) and (orientation: portrait) {
+  .game-ui .map-sheet { grid-template: auto auto minmax(0, 1fr) / auto; max-height: calc(100dvh - 20px); padding: 10px 12px 12px; --map: min(calc(100vw - 54px), 58dvh); }
+  .map-sheet section { height: auto; min-height: 0; width: var(--map); }
+}
+@media (max-height: 480px) {
+  .map-back { padding: 6px; }
+  .game-ui .map-sheet { grid-template-columns: auto minmax(200px, 270px); gap: 4px 12px; padding: 6px 12px 10px; --map: calc(100dvh - 76px); }
+}
 .game-ui .weather-chip { top: calc(var(--hud-top) + 48px); left: auto; right: var(--hud-edge); font: 0.75rem var(--serif); border-color: var(--hud-line); background: #0d1638d9; }
 .game-ui.in-world .weather-chip { top: calc(var(--hud-top) + 222px); }
 .game-ui .travel { top: calc(var(--hud-top) + 80px); left: auto; right: var(--hud-edge); transform: none; flex-direction: column; align-items: flex-end; z-index: 3; }
@@ -242,6 +270,7 @@
 @media (max-width: 760px) {
   .game-ui { --hud-edge: max(10px, env(safe-area-inset-left)); --rail-h: 58px; }
   .game-ui .nameplate { left: var(--hud-edge); right: auto; width: calc(100vw - 100px); padding: 8px 10px; gap: 8px; }
+  .game-ui.in-world:not(.touch-land) .nameplate { width: calc(100vw - 138px); } /* o minimapa fica ao lado */
   .game-ui .nameplate::after { left: 50%; }
   .game-ui .portrait { width: 44px; height: 52px; }
   .game-ui .nameplate h1 { font-size: 1.1rem; }
@@ -264,7 +293,6 @@
   .game-ui .panel { top: calc(var(--hud-top) + 96px); bottom: calc(var(--rail-h) + 14px + env(safe-area-inset-bottom)); left: var(--hud-edge); right: var(--hud-edge); width: auto; height: auto; }
   .game-ui .panel.panel-pacto, .game-ui .panel.panel-forja { left: var(--hud-edge); }
   .game-ui .world-map { width: 92px !important; height: 92px !important; top: calc(var(--hud-top) + 44px); }
-  .game-ui .world-map.big { width: min(280px, calc(100vw - 40px)) !important; height: min(280px, calc(100vw - 40px)) !important; }
   .game-ui .world-map [class^='compass-'] { font-size: 0.6rem; width: 15px; height: 15px; }
   .game-ui.in-world .weather-chip { top: calc(var(--hud-top) + 148px); }
   .game-ui .travel, .game-ui.in-world .travel { top: auto; bottom: calc(var(--rail-h) + 70px + env(safe-area-inset-bottom)); right: var(--hud-edge); flex-direction: row; }

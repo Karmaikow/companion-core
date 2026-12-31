@@ -4,6 +4,7 @@ import { canCompleteEquipment, masculinize, ELEMENTS, derivePalette, refugeFeatu
   ASTER_GATE, DEFAULT_CITY_LAYOUT, OUT_ARRIVAL, OUT_GATE_ARRIVE, cityArrival, outskirtsGatePoint, sanitizeCityLayout, type CityLayout, type CityState } from '@rules';
 import type { AsterTravel } from './scene/AsterScene';
 import { WorldMap } from './ui/WorldMap';
+import { citySheet, outskirtsSheet, worldSheet } from './ui/mapData';
 import { stableSeed, teleport } from './scene/world';
 import { useGame, type Tab } from './store';
 import { Icon } from './ui/icons';
@@ -292,6 +293,8 @@ export function App() {
       .then((rows) => { const d = rows[0]?.data; if (alive && d) setCityLayout(sanitizeCityLayout(d)); }, () => {});
     return () => { alive = false; };
   }, [inAster, godAdmin]);
+  const mapSheet = useMemo(() => (place === 'world' ? worldSheet(companionWorld, discovered) : place === 'arredores' ? outskirtsSheet(cityLayout.ground.water) : place === 'cidade' ? citySheet(cityLayout, cityState) : null),
+    [place, companionWorld, discovered, cityLayout, cityState]);
   const goAster = () => { setArrive({ x: OUT_ARRIVAL.x, z: OUT_ARRIVAL.z - 6 }); setTravelKey((k) => k + 1); setPlace('arredores'); setExplore(false); toast('Arredores de Áster, a Cidade-Farol.', 'gold'); };
   const asterTravel = (t: AsterTravel) => {
     setTravelKey((k) => k + 1);
@@ -428,7 +431,7 @@ export function App() {
   const bookMenu: BookMenu = { tabs: TABS.filter((t) => t.key !== 'chat' && !hiddenTab(t.key)), current: tab ?? 'inventory', go: (t) => setTab(t) };
 
   return (
-    <div className={'app game-ui' + (tab === 'chat' && !minimized ? ' has-panel' : '') + (place === 'world' ? ' in-world' : '') + (model ? ' with-vitals' : '') + (touchLand ? ' touch-land' : '') + (hudEditing ? ' hud-editing' : '') + (railOpen ? ' rail-open' : '') + (chatOpen ? ' chat-open' : '')}>
+    <div className={'app game-ui' + (tab === 'chat' && !minimized ? ' has-panel' : '') + (place !== 'refuge' ? ' in-world' : '') + (model ? ' with-vitals' : '') + (touchLand ? ' touch-land' : '') + (hudEditing ? ' hud-editing' : '') + (railOpen ? ' rail-open' : '') + (chatOpen ? ' chat-open' : '')}>
       <div className="stage">
         <SafeStage>
         <Suspense fallback={null}>
@@ -533,7 +536,7 @@ export function App() {
               <small>{bowEquipped ? 'segure' : 'F'}</small>
             </button>
           )}
-          {place === 'world' && <WorldMap world={companionWorld} discovered={discovered} />}
+          {mapSheet && <WorldMap key={mapSheet.key} sheet={mapSheet} />}
           {place === 'world' && c.stage === 'awakened' && <EcosHud panelOpen={!!tab} />}
           {place === 'world' && regionName && <div className="region-banner" key={regionName}>{regionName}</div>}
           {/* a fala aparece num balão sobre a cabeça do Companion (na cena); aqui só para leitores de tela */}

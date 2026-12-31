@@ -803,6 +803,12 @@ Prompt com o mundo de fantasia, regra explícita de pronomes ("mim" = a pessoa; 
   - **Teleporte do modo GOD** (aba Teleporte): pedras-guia do Companion World, chegada e portões dos Arredores,
     portões e marcadores da Cidade, coordenadas no mapa atual e os jogadores (com o mapa de cada um). No mesmo
     mapa só move o Companion (`teleport` em `scene/world.ts`); em outro, o App troca de mapa já no ponto.
+  - **Mapas** (`ui/mapData.ts` = lugares e desenho do fundo; `ui/WorldMap.tsx` = minimapa e mapa grande, tecla M): um
+    componente para Companion World, arredores e cidade. O fundo é pintado uma vez por mapa e o minimapa mostra um
+    recorte dele. O da cidade sai do layout publicado (peças `Rua`, construções e marcadores): mudou no Estúdio, mudou no
+    mapa. Marcador deixado a menos de 3 m do Cristal conta como não posicionado e não aparece. Portal do Refúgio e
+    Estrada para Áster aparecem sempre; as outras pedras-guia ganham nome quando são descobertas. Tocar num lugar marca o
+    destino (seta na borda do minimapa e distância); ele some na chegada.
   - Cena: `scene/AsterScene.tsx` (sem luzes pontuais; placas numa camada própria). Testes no jogo: `?aster`,
     `?cidade`, `?destruida`, `?estrada` (Companion World ao lado do portal). Faltam: monstros e cerco (fases 3 e 5),
     os painéis das lojas/escolas (fase 4).
