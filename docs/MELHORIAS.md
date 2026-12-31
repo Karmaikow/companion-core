@@ -3,11 +3,8 @@
 Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi conferido no código e na cidade publicada.
 
 ## Se localizar
-- [ ] *(refeito no estilo da referência dela na branch `mapas`, falta aprovar)* **Mapa do mundo**: ficamos perdidos, sem saber onde estamos. *Hoje:* minimapa redondo sem nomes, sem destino e sem os
-  lugares importantes (portal, Estrada para Áster).
-- [ ] *(idem)* **Mapa da zona de combate** (arredores de Áster). *Hoje:* não existe; o mapa só aparece no Companion World.
-- [ ] *(idem)* **Mapa da cidade**, com lojas, escolas e Casa dos Ecos. *Hoje:* não existe. A cidade já tem a posição de cada lugar
-  (marcadores), então o mapa pode sair direto dela.
+- [x] **Mapa do mundo**, **da zona de combate** (arredores) e **da cidade**: folhas ilustradas, com nomes, destino, distância e
+  a posição do Companion (2026-12-31). Falta ver num celular de verdade. Para mais nitidez: arte sem letreiros e maior.
 
 ## Tela
 - [ ] **Interface menor em tela estreita** (a janela de ~680 px do teste). *Hoje:* a ficha e as duas barras de baixo ocupam
@@ -33,5 +30,5 @@ Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi c
 - [ ] Teto de derrotas sem luta: conferir a aparição do monstro no servidor (`AUTORIDADE_DO_SERVIDOR.md`, itens 1 e 2).
 
 ## Ordem sugerida
-1. Os três mapas, num componente só. 2. Interface em tela pequena. 3. Câmera. 4. Imagem (sombras e chão da cidade).
+1. ~~Os três mapas~~ (feito). 2. Interface em tela pequena. 3. Câmera. 4. Imagem (sombras e chão da cidade).
 5. Animação de coleta. 6. Pesquisa de rig e 3D, antes de produzir os modelos que faltam. 7. Cidade e zona de combate.
