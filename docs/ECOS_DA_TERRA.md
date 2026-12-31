@@ -266,7 +266,7 @@ Testado com um usuário descartável, pela função publicada:
 - **Quem golpeia é machado e picareta.** Com foice ou cinzel ela colhe (`gatherAct`). Observando, ela só olha.
 - **Ferramentas de duas mãos** (`twoHanded` em `Equipment.tsx`): o cabo segue a linha entre as mãos da animação.
   Machado novo com outro modelo: ajustar `hold` e `along`.
-- **Distância:** ela para a 0,7 m da planta, 1 m do tronco e 1,25 m da pedra.
+- **Distância:** ela para a 0,7 m da planta, 0,85 m do tronco e 1,25 m da pedra.
 
 ## Limitações conhecidas
 

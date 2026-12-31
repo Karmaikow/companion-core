@@ -286,7 +286,7 @@ export const useEcos = create<EcosStore>((set, get) => ({
 
 function walkTo(n: ResourceNode) {
   // para do lado do recurso (não em cima dele), à distância do braço: planta de perto, tronco e pedra a uma ferramenta
-  const cat = NODE_KINDS[n.kind].category, near = cat === 'planta' ? 0.7 : cat === 'madeira' ? 1 : 1.25;
+  const cat = NODE_KINDS[n.kind].category, near = cat === 'planta' ? 0.7 : cat === 'madeira' ? 0.85 : 1.25;
   const dx = companionFocus.x - n.x, dz = companionFocus.z - n.z, d = Math.hypot(dx, dz) || 1;
   moveRequest.point.set(n.x + (dx / d) * near, 0, n.z + (dz / d) * near);
   moveRequest.id++;
