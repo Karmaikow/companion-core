@@ -98,7 +98,8 @@ async function toWebp(doc) {
   if (changed) doc.createExtension(EXTTextureWebP).setRequired(true);
 }
 
-const files = targets.flatMap((t) => walk(t));
+// as animações e os esqueletos do editor de rig ficam de fora: ele não abre arquivo comprimido (o rig trava)
+const files = targets.flatMap((t) => walk(t)).filter((f) => !/[\\/]rig[\\/](animations|rigs)[\\/]/.test(f));
 const tot = { n: 0, skipped: 0, failed: 0, before: 0, after: 0, brBefore: 0, brAfter: 0 };
 const rows = [];
 for (const file of files) {
