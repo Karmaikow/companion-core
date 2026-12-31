@@ -5,7 +5,7 @@ import {
   resolveConfig, levelForXp, levelProgress, initialQuests, applyTurn, parseModelTurn, buildChatSystemPrompt,
   offlineTurn, assistDiscoveries, buildDreamPrompt, parseDream, checkAwakening, buildIdentityContract, gameTime, companionDay, clampText,
   QUESTS, QUEST_REWARDS, validateSetup, evaluateSecrets, isQuestionAboutCompanion, buildMusePrompt,
-  SECRET_BY_KEY, SECRET_XP, SECRET_BOOST_TURNS, buildArtPrompt, ANIM_KINDS, SPECIES, DEFAULT_CREATURES, sanitizeCreature, recordKill, rollDrops, rollLumes, QUEST_LUMES, resolveShop, type ShopConfig, DEFAULT_ITEMS, ALL_CATALOG_ITEMS, sanitizeItem, findItem, dropKey, categoryOf, isWearable, type ItemDef, combatMemoryLines, combatMemoryText,
+  SECRET_BY_KEY, SECRET_XP, SECRET_BOOST_TURNS, buildArtPrompt, ANIM_KINDS, SPECIES, DEFAULT_CREATURES, checkKillClaim, sanitizeCreature, recordKill, rollDrops, rollLumes, QUEST_LUMES, resolveShop, type ShopConfig, DEFAULT_ITEMS, ALL_CATALOG_ITEMS, sanitizeItem, findItem, dropKey, categoryOf, isWearable, type ItemDef, combatMemoryLines, combatMemoryText,
   masculinize, secretBonus, resolveBalance, type BalanceConfig, budget, deriveStats, progressionStage,
   BANK_EVENTS, MOMENT_EVENTS, withXpMultiplier, combatXp, resolveEcos, type EcosConfig, resolveAster, chestTierFor, rollCrystals, type AsterConfig, CRYSTAL_KEY, CRYSTAL_LABEL, resolvePacto, type PactoConfig, buildBarkBankPrompt, parseBarkBank, buildMomentPrompt, parseMoment, dossier, type BarkEvent,
   type BestiaryEntry, type CreatureDef, type SecretKey, type GameConfig, type IdentityContractV1, type QuestState, type Discoveries, type MemoryLite, type ChatLine,
@@ -392,12 +392,9 @@ async function bodyAndCombat(db: SupabaseClient, c: Record<string, unknown>) {
 }
 
 /** Derrota de uma criatura no mundo: bestiário, partículas e as Memórias de Combate. */
-async function actCombatKill(db: SupabaseClient, c: Record<string, unknown>, body: Record<string, unknown>, cfg: GameConfig & { aster: AsterConfig }) {
+async function actCombatKill(db: SupabaseClient, c: Record<string, unknown>, body: Record<string, unknown>, cfg: GameConfig & { aster: AsterConfig }, admin: boolean) {
   const cid = c.id as string;
   if (c.stage !== 'awakened') throw new HttpError(409, 'Só depois do despertar.');
-  const slug = typeof body.slug === 'string' && /^[a-z0-9][a-z0-9-]{1,40}$/.test(body.slug) ? body.slug : null;
-  if (!slug) throw new HttpError(400, 'Criatura inválida.');
-  const level = Math.max(1, Math.min(60, Math.round(Number(body.level) || 1)));
   // Mundo compartilhado: o monstro cai uma vez para todos e deixa UM baú (quem abrir primeiro leva).
   //   'own'  (padrão, sozinho): conta a derrota e deixa o baú — como sempre foi;
   //   'none' (ajudou a derrubar, mas outro jogo simulava o monstro): conta a derrota e o vínculo, sem sortear nada;
@@ -407,9 +404,11 @@ async function actCombatKill(db: SupabaseClient, c: Record<string, unknown>, bod
   const spamKind = loot === 'only' ? 'combat.loot' : 'combat.kill';
   const { count } = await db.from('companion_events').select('id', { count: 'exact', head: true }).eq('companion_id', cid).eq('kind', spamKind).gte('created_at', new Date(Date.now() - 60_000).toISOString());
   if ((count ?? 0) >= 40) throw new HttpError(429, 'Calma! 🌙');
+  // monstro e nível vêm do cliente: só vale o que existe, no nível em que aparece (o ADM invoca em qualquer um)
   const defs = await creatureDefs(db);
-  const def = defs.find((d) => d.slug === slug) ?? DEFAULT_CREATURES.find((d) => d.slug === slug) ?? null;
-  const name = def?.name ?? slug;
+  const claim = checkKillClaim([...defs, ...DEFAULT_CREATURES], body.slug, body.level, admin);
+  if (!claim) throw new HttpError(400, 'Criatura inválida.');
+  const { def, level } = claim, slug = def.slug, name = def.name;
   if (loot === 'only') {
     const rnd0 = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
     const catalog0 = def ? await itemDefs(db) : [];
@@ -844,7 +843,7 @@ Deno.serve(async (req) => {
       return json(200, r.mused ? { ...snap, turn: { reply: r.reply, mood: r.mood, source: 'muse', xp: { total: 0, parts: { message: 0, discoveries: 0, memories: 0 }, reason: 'muse', meaningful: false }, completed: [], rejected: [], newMemories: 0, levelUp: null, awakeningReady: snap.awakening.ready } } : snap);
     }
     if (action === 'combat.kill') {
-      const r = await actCombatKill(db, c, body, cfg);
+      const r = await actCombatKill(db, c, body, cfg, await isAdmin(db, userId));
       return json(200, { ...(await snapshot(db, c, cfg)), combat: r });
     }
     if (action === 'inventory.discard') {
