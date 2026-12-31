@@ -25,6 +25,7 @@ import { attackPick, companionFocus, type WorldShape } from './world';
 import { useSkills } from '../ui/skillState';
 import { refreshCursor } from '../ui/gameCursor';
 import { combatInput, pressAttack, releaseAttack, moveInput, aim, skillChargeState, skillInput, requestSkill, type SkillCast } from './combatInput';
+import { targets, type Target } from './targets';
 export * from './combatInput';
 
 
@@ -46,8 +47,7 @@ export const fxQueue: FxEvent[] = [];
 
 /** Alvos que podem ser acertados (bonecos, criaturas). */
 /** `hit` devolve o dano que entrou (com a defesa), se o alvo tiver vida. */
-export interface Target { x: number; z: number; r: number; hit: (damage: number, info?: HitInfo) => number | void; /** criatura do mundo (para a Companion escolher alvos) */ creature?: { slug: string; name: string; level: number; hostile: () => boolean; hp: () => number }; /** estado: dano por segundo (envenenado, queimando) ou controle (lento, atordoado, enraizado, ofuscado, sombreado) */ afflict?: (key: string, seconds: number, dps: number) => void; /** empurrão (m) na direção dx,dz */ push?: (dx: number, dz: number, dist: number) => void }
-export const targets = new Map<string, Target>();
+export { targets, type Target } from './targets';
 
 /** Acerta tudo no círculo; devolve o maior dano que entrou (-1 = ninguém). */
 function hitAt(x: number, z: number, radius: number, damage: number, info?: HitInfo): number {

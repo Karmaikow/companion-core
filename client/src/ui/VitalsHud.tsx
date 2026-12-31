@@ -53,7 +53,7 @@ export function FaintCounter({ onReturn }: { onReturn?: () => void }) {
 }
 
 /** Ícones dos botões de toque (traço dourado, preenchimento suave). */
-function MoveIcon({ kind }: { kind: 'pular' | 'defender' | 'sentar' }) {
+export function MoveIcon({ kind }: { kind: 'pular' | 'defender' | 'sentar' }) {
   const stroke = { stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <svg className="tm-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">

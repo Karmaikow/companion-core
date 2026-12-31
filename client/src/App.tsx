@@ -22,7 +22,7 @@ import { MissionsPanel } from './ui/MissionsPanel';
 import { PactoPanel } from './ui/PactoPanel';
 import { GameClock, LocationHud, QuestTracker } from './ui/GameHud';
 import { ChatComposer } from './ui/ChatComposer';
-import { Joystick, RotateHint, useTouchLandscape } from './ui/TouchControls';
+import { Joystick, RotateHint, useCompactWindow, useTouchLandscape } from './ui/TouchControls';
 import { useSkills } from './ui/skillState';
 import { joinWorld, updatePresenceInfo, type PresenceMap, type RemoteInfo } from './net/presence';
 import { SocialPanel } from './ui/SocialPanel';
@@ -45,9 +45,11 @@ import { pollWhenVisible } from './net/pollWhenVisible';
 import { useGod } from './ui/godMode';
 import { SafeStage, glLostBefore } from './scene/SafeStage';
 import { useHud } from './ui/hudLayout';
-import { VitalsBars, TouchMoves, FaintCounter } from './ui/VitalsHud';
+import { MoveIcon, VitalsBars, TouchMoves, FaintCounter } from './ui/VitalsHud';
 import { useSkillSync } from './ui/skillState';
-import { pressAttack, releaseAttack } from './scene/combatInput';
+import { moveInput, pressAttack, releaseAttack } from './scene/combatInput';
+import { useEcos } from './ecos/ecosStore';
+import { HudModeWatcher, MainAction, SkillsPeek, TargetBar } from './ui/AdaptiveHud';
 import { ownsItem, EquipmentPanel } from './ui/EquipmentPanel';
 import { MenuBook, type BookMenu } from './ui/MenuBook';
 import { useCarry } from './ui/bag';
@@ -420,7 +422,22 @@ export function App() {
   const touchLand = useTouchLandscape();
   const [railOpen, setRailOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
-  useEffect(() => { if (!touchLand) setChatOpen(false); }, [touchLand]);
+  // janela pequena no computador: a mesma ideia (menu e conversa em botões), com as 9 habilidades sempre na barra
+  const compact = useCompactWindow();
+  const folded = touchLand || compact;
+  useEffect(() => { if (!folded) { setChatOpen(false); setRailOpen(false); } }, [folded]);
+  // Enter com a conversa recolhida: abre e já deixa escrever
+  const typeNow = useRef(false);
+  useEffect(() => { if (chatOpen && typeNow.current) document.querySelector<HTMLElement>('.composer-world input, .composer-world textarea')?.focus(); typeNow.current = false; }, [chatOpen]);
+  useEffect(() => {
+    if (!compact || chatOpen) return;
+    const down = (e: KeyboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (e.key !== 'Enter' || e.repeat || (el && el !== document.body && el.closest('input, textarea, select, button, a, [role=dialog]'))) return;
+      e.preventDefault(); typeNow.current = true; setChatOpen(true);
+    };
+    window.addEventListener('keydown', down); return () => window.removeEventListener('keydown', down);
+  }, [compact, chatOpen]);
   const hudEditing = useHud((h) => h.editing) && touchLand;
   useEffect(() => { if (hudEditing) { setTab(null); setRailOpen(false); } }, [hudEditing]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!touchLand && useHud.getState().editing) useHud.getState().edit(false); }, [touchLand]);
@@ -435,7 +452,7 @@ export function App() {
   const bookMenu: BookMenu = { tabs: TABS.filter((t) => t.key !== 'chat' && !hiddenTab(t.key)), current: tab ?? 'inventory', go: (t) => setTab(t) };
 
   return (
-    <div className={'app game-ui' + (tab === 'chat' && !minimized ? ' has-panel' : '') + (place !== 'refuge' ? ' in-world' : '') + (model ? ' with-vitals' : '') + (touchLand ? ' touch-land' : '') + (hudEditing ? ' hud-editing' : '') + (railOpen ? ' rail-open' : '') + (chatOpen ? ' chat-open' : '')}>
+    <div className={'app game-ui' + (tab === 'chat' && !minimized ? ' has-panel' : '') + (place !== 'refuge' ? ' in-world' : '') + (model ? ' with-vitals' : '') + (touchLand ? ' touch-land' : '') + (compact ? ' compact' : '') + (hudEditing ? ' hud-editing' : '') + (railOpen ? ' rail-open' : '') + (chatOpen ? ' chat-open' : '')}>
       <div className="stage">
         <SafeStage>
         <Suspense fallback={null}>
@@ -488,22 +505,25 @@ export function App() {
           {model && <SkillBar color={visual.glow} />}
           {model && <ComboHud />}
           {model && <TouchMoves />}
-          {model && touchLand && <Joystick />}
-          {touchLand && chatOpen && (
+          {model && touchLand && <><Joystick /><HudModeWatcher /><TargetBar /><SkillsPeek /></>}
+          {folded && !chatOpen && <button className="chat-btn" onClick={() => { useEcos.getState().select(null); setChatOpen(true); }} aria-label="Abrir a conversa"><Icon tab="chat" size={20} /></button>}
+          {folded && chatOpen && (
             <button className="chat-close" onClick={() => setChatOpen(false)} aria-label="Fechar a conversa">×</button>
           )}
-          {touchLand && (
-            <button className="mobile-menu-btn" onClick={() => { setChatOpen(false); setRailOpen(true); }} aria-label="Abrir o menu" aria-expanded={railOpen}>☰{socialBadge > 0 && <em className="dot" aria-label={socialBadge + ' pedidos'} />}</button>
+          {folded && (
+            <button className="mobile-menu-btn" onClick={() => { setChatOpen(false); useEcos.getState().select(null); setRailOpen(true); }} aria-label="Abrir o menu" aria-expanded={railOpen}>☰{socialBadge > 0 && <em className="dot" aria-label={socialBadge + ' pedidos'} />}</button>
           )}
-          {touchLand && railOpen && (
+          {folded && railOpen && (
             <div className="mobile-menu" role="dialog" aria-label="Menu">
               <header>
                 <b>{d.name ?? 'Companion'}</b>
                 <small>{c.stage === 'awakened' ? 'Primeira forma' : 'Partículas'} · vínculo {c.bond.level}</small>
+                <GameClock />
                 <button className="close" onClick={() => setRailOpen(false)} aria-label="Fechar o menu">×</button>
               </header>
               <div className="mm-actions">
                 <button onClick={() => { setRailOpen(false); setChatOpen(true); }}><HudGlyph kind="send" /><span>Conversar</span></button>
+                {model && touchLand && <button onClick={() => { setRailOpen(false); moveInput.sitId++; }}><MoveIcon kind="sentar" /><span>Sentar</span></button>}
                 {model && (place === 'refuge'
                   ? <button disabled={!passage} onClick={() => { setRailOpen(false); goWorld(); }}><span aria-hidden>✦</span><span>Companion World{!passage && <small>abre depois do primeiro sonho</small>}</span></button>
                   : <>
@@ -532,14 +552,7 @@ export function App() {
           {place === 'cidade' && <TowerPanel />}
           {model && !hudEditing && <GodMode inWorld={place === 'world'} place={place} world={companionWorld} city={cityLayout} />}
           {model && <FaintCounter onReturn={place !== 'refuge' ? goHome : undefined} />}
-          {model && (
-            <button className={'attack-btn' + (bowEquipped ? ' bow' : '')} aria-label={bowEquipped ? 'Segure para carregar o arco e solte para atirar' : 'Atacar'}
-              onPointerDown={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); pressAttack(); }}
-              onPointerUp={() => releaseAttack()} onPointerCancel={() => releaseAttack()} onContextMenu={(e) => e.preventDefault()}>
-              {bowEquipped ? <span aria-hidden>🏹</span> : <HudGlyph kind={gear.weapon && ITEM_TYPES[gear.weapon.type].weapon?.ranged === 'magic' ? 'sintonia' : 'ataque'} />}
-              <small>{bowEquipped ? 'segure' : 'F'}</small>
-            </button>
-          )}
+          {model && <MainAction bow={bowEquipped} magic={!!gear.weapon && ITEM_TYPES[gear.weapon.type].weapon?.ranged === 'magic'} adaptive={touchLand} />}
           {mapSheet && <WorldMap key={mapSheet.key} sheet={mapSheet} sheets={sheets} clock={<GameClock />} side={<>
             <div className="map-who">
               {snap?.visualJob?.artUrl ? <div className="portrait art" style={{ backgroundImage: `url("${snap.visualJob.artUrl}")` }} /> : <div className="portrait" style={{ background: `radial-gradient(circle at 50% 45%, #fff 0 12%, ${visual.color} 40%, transparent 72%)` }} />}

@@ -5,7 +5,7 @@
 import { useRef, useState } from 'react';
 import { HUD_IDS, HUD_LABEL, HUD_SIZE, SIZE_MAX, SIZE_MIN, hudPos, useHud, type HudId } from './hudLayout';
 
-const GLYPH: Partial<Record<HudId, string>> = { jump: '⤒', block: '🛡', sit: '⌄', attack: '⚔' };
+const GLYPH: Partial<Record<HudId, string>> = { jump: '⤒', block: '🛡', attack: '⚔' };
 
 export function HudEditor() {
   const pos = useHud((s) => s.pos), size = useHud((s) => s.size);
