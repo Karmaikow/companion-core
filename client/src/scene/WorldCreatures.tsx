@@ -10,7 +10,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import { chunkSpawns, CHUNK, ARCHETYPES, creatureStatsAt, creatureSkillsAt, pickCreatureSkill, mitigate, resolveHit, affinity, readCreatureHit, killLoot, DEFAULT_SKILLS, ELEMENTS, type CompanionWorld, type CreatureDef, type KillLoot, type Spawn, type SkillDef, type SyncAct } from '@rules';
+import { chunkSpawns, spawnBlocked, CHUNK, ARCHETYPES, creatureStatsAt, creatureSkillsAt, pickCreatureSkill, mitigate, resolveHit, affinity, readCreatureHit, killLoot, DEFAULT_SKILLS, ELEMENTS, type CompanionWorld, type CreatureDef, type KillLoot, type Spawn, type SkillDef, type SyncAct } from '@rules';
 import { creatureOwner, onCreatureHit, publishCreature, releaseCreature, sendCreatureHit } from '../net/creatureSync';
 import { companionFocus, resolveCollisions } from './world';
 import { CreatureBody, type CreatureAct } from './Creature';
@@ -47,7 +47,7 @@ export function WorldCreatures({ cw, creatures, center, night, high }: { cw: Com
   const spawns = useMemo(() => {
     const R = high ? 3 : 2, out: Spawn[] = [];
     const biomeAt = (x: number, z: number) => cw.biomes[cw.regionAt(x, z).site.biome].slug;
-    const blocked = (x: number, z: number) => { const h = cw.regionAt(x, z); return cw.dirtAt(x, z) > 0.35 || Math.hypot(x - h.site.x, z - h.site.z) < (h.site.home ? 14 : 5); };
+    const blocked = (x: number, z: number) => spawnBlocked(cw, x, z);
     for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) out.push(...chunkSpawns(cw.seed + 17, center[0] + dx, center[1] + dz, CHUNK, creatures, biomeAt, blocked, night));
     return out;
   }, [cw, creatures, center, night, high]);
