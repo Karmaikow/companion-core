@@ -11,7 +11,11 @@ import * as THREE from 'three';
 import { BIOME_ROLES, type ModelLook, type BiomeAsset, type BiomeConfig, type BiomePalette, type BiomeZone } from '@rules';
 import { lookUniforms, setLook, withLook } from './look';
 import { settings } from '../settings';
-import { mulberry32, smooth, angDiff, withWind, windTime, companionFocus, moveRequest, groundDown, groundMove, groundPointer, colliders, CLEAR_R, RIM_R, type WorldShape } from './world';
+import { useSettings } from '../settings';
+import { useHudMode } from '../ui/hudMode';
+import { CAMERA_PRESETS, cameraModeOf, clamp, clearView, turnBehind, type CameraMode } from './cameraMode';
+import { cameraHit } from './cameraSolids';
+import { mulberry32, smooth, angDiff, withWind, windTime, companionFocus, companionPose, moveRequest, groundDown, groundMove, groundPointer, colliders, CLEAR_R, RIM_R, type WorldShape } from './world';
 
 const C = (h: string) => new THREE.Color(h);
 
@@ -373,41 +377,73 @@ export function Motes({ world, night, amount }: { world: WorldShape; night: numb
   );
 }
 
-/** Câmera em perspectiva olhando o altar; arrastar gira em volta, a roda/pinça aproxima. */
-export function CameraRig({ ground }: { /** mundo aberto: a câmera nunca entra num morro */ ground?: (x: number, z: number) => number } = {}) {
+/**
+ * Câmera em perspectiva que segue o Companion; arrastar gira em volta, a roda/pinça aproxima. O jeito (livre, aventura,
+ * tática) vem dos Ajustes, ou fixo em `mode` (prévia do estúdio). As contas estão em cameraMode.ts.
+ */
+export function CameraRig({ ground, mode: fixed }: { /** a câmera nunca entra num morro */ ground?: (x: number, z: number) => number; mode?: CameraMode } = {}) {
   const { camera, size, gl } = useThree();
-  const st = useRef({ az: 0.35, dist: 0, drag: null as null | { x: number }, pinch: 0, d0: 0 });
+  const picked = useSettings((s) => s.camera);
+  const mode = fixed ?? cameraModeOf(picked), P = CAMERA_PRESETS[mode];
+  const preset = useRef(P); preset.current = P;
+  const st = useRef({ az: 0.35, dist: 0, tilt: P.polar, drag: null as null | { x: number; y: number }, pinch: 0, d0: 0, touched: -1e9, px: NaN, pz: NaN, speed: 0, check: 0, polar: P.polar, reach: 0 });
+  // trocar de modo: zoom e inclinação voltam ao padrão dele (o giro fica, para a pessoa não se perder)
+  useEffect(() => { const s = st.current; s.dist = 0; s.tilt = P.polar; s.check = 0; }, [P]);
   const portrait = size.height > size.width;
   useEffect(() => {
     const el = gl.domElement, s = st.current, ptrs = new Map<number, number[]>();
-    const down = (e: PointerEvent) => { ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 1) s.drag = { x: e.clientX }; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; s.pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); s.d0 = s.dist; s.drag = null; } };
+    const down = (e: PointerEvent) => { ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (ptrs.size === 1) s.drag = { x: e.clientX, y: e.clientY }; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; s.pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); s.d0 = s.dist; s.drag = null; } };
     const move = (e: PointerEvent) => {
       if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-      if (ptrs.size === 2 && s.pinch) { const [a, b] = [...ptrs.values()]; s.dist = Math.min(8, Math.max(-6, s.d0 + (s.pinch - Math.hypot(a[0] - b[0], a[1] - b[1])) * 0.03)); return; }
-      if (groundPointer.hold) { if (s.drag) s.drag.x = e.clientX; return; } // segurando no chão: o Companion segue, a câmera não gira
-      if (s.drag) { s.az -= (e.clientX - s.drag.x) * 0.006; s.drag.x = e.clientX; }
+      const C = preset.current;
+      if (ptrs.size === 2 && s.pinch) { const [a, b] = [...ptrs.values()]; s.dist = clamp(s.d0 + (s.pinch - Math.hypot(a[0] - b[0], a[1] - b[1])) * 0.03, C.zoom); return; }
+      if (groundPointer.hold) { if (s.drag) { s.drag.x = e.clientX; s.drag.y = e.clientY; } return; } // segurando no chão: o Companion segue, a câmera não gira
+      if (s.drag) {
+        s.az -= (e.clientX - s.drag.x) * 0.006; s.tilt = clamp(s.tilt - (e.clientY - s.drag.y) * 0.004, C.tilt);
+        s.drag.x = e.clientX; s.drag.y = e.clientY; s.touched = performance.now();
+      }
     };
     const up = (e: PointerEvent) => { ptrs.delete(e.pointerId); if (!ptrs.size) { s.drag = null; s.pinch = 0; } };
-    const wheel = (e: WheelEvent) => { s.dist = Math.min(8, Math.max(-6, s.dist + Math.sign(e.deltaY) * 0.8)); };
-    el.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); el.addEventListener('wheel', wheel, { passive: true });
-    return () => { el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); el.removeEventListener('wheel', wheel); };
+    const wheel = (e: WheelEvent) => { s.dist = clamp(s.dist + Math.sign(e.deltaY) * 0.8, preset.current.zoom); };
+    el.addEventListener('pointerdown', down); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); el.addEventListener('wheel', wheel, { passive: true });
+    return () => { el.removeEventListener('pointerdown', down); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); el.removeEventListener('wheel', wheel); };
   }, [gl]);
   const want = useMemo(() => new THREE.Vector3(), []);
   const look = useMemo(() => new THREE.Vector3(), []);
-  useFrame((s, dt) => {
-    const k = st.current, t = s.clock.elapsedTime;
-    const dist = (portrait ? 21 : 15) + k.dist, polar = 0.92, az = k.az + Math.sin(t * 0.05) * 0.08;
+  const eye = useMemo(() => new THREE.Vector3(), []);
+  // testes no navegador (só no dev): o que a câmera está fazendo e se algo tapa a visão agora
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __cam: unknown }).__cam = () => { const k = st.current; return { az: k.az, polar: k.polar, reach: k.reach, speed: k.speed, yaw: companionPose.yaw, pos: camera.position.toArray(), focus: companionFocus.toArray(), blocked: cameraHit(new THREE.Vector3(look.x, look.y + 1, look.z), camera.position), calls: gl.info.render.calls, tris: gl.info.render.triangles }; };
+  }, [camera, gl, look]);
+  useFrame((s, delta) => {
+    const k = st.current, dt = Math.min(delta, 0.25), cam = camera as THREE.PerspectiveCamera;
+    // atrás do Companion enquanto ele anda (aventura); quem acabou de arrastar manda, e na luta ela não gira sozinha
+    const moved = Number.isNaN(k.px) ? 0 : Math.hypot(companionFocus.x - k.px, companionFocus.z - k.pz);
+    k.px = companionFocus.x; k.pz = companionFocus.z;
+    if (moved < 3 && dt > 0) k.speed += (moved / dt - k.speed) * Math.min(1, dt * 6);
+    if (P.behind && !k.drag && performance.now() - k.touched > 1500 && useHudMode.getState().mode !== 'luta') k.az = turnBehind(k.az, companionPose.yaw, k.speed, P.behind, dt);
+    const az = k.az + Math.sin(s.clock.elapsedTime * 0.05) * P.sway, full = (portrait ? P.portrait : P.dist) + k.dist;
     // suavização pelo tempo (não por quadro): no celular lento a câmera não fica para trás
-    look.lerp(companionFocus, 1 - Math.exp(-Math.min(dt, 0.25) * 3));
-    want.set(look.x + Math.sin(polar) * Math.sin(az) * dist, look.y + Math.cos(polar) * dist + 0.8, look.z + Math.sin(polar) * Math.cos(az) * dist);
+    look.lerp(companionFocus, 1 - Math.exp(-dt * P.follow[0]));
+    const place = (into: THREE.Vector3, polar: number, dist: number) => into.set(look.x + Math.sin(polar) * Math.sin(az) * dist, look.y + Math.cos(polar) * dist + 0.8, look.z + Math.sin(polar) * Math.cos(az) * dist);
+    // prédio ou muralha na frente: chega mais perto ou sobe (confere ~10 vezes por segundo)
+    if ((k.check -= dt) <= 0 || !k.reach) {
+      k.check = 0.1; eye.set(look.x, look.y + 1, look.z);
+      const v = clearView(k.tilt, full, Math.min(P.near, full), (p, d) => cameraHit(eye, place(want, p, d)));
+      k.polar = v.polar; k.reach = v.dist / full;
+    }
+    place(want, k.polar, full * k.reach);
     if (ground) {
       // sobe a câmera se um morro ficar entre ela e o Companion (amostra o caminho até lá)
       let lift = 0;
-      for (let i = 1; i <= 4; i++) { const f = i / 4, x = look.x + (want.x - look.x) * f, z = look.z + (want.z - look.z) * f, y = look.y + (want.y - look.y) * f; lift = Math.max(lift, ground(x, z) + 1.6 - y); }
+      for (let i = 1; i <= 4; i++) { const f = i / 4, x = look.x + (want.x - look.x) * f, z = look.z + (want.z - look.z) * f, y = look.y + (want.y - look.y) * f; lift = Math.max(lift, ground(x, z) + (P.behind ? 0.7 : 1.6) - y); }
       want.y += lift;
     }
-    camera.position.lerp(want, 1 - Math.exp(-Math.min(dt, 0.25) * 3.6));
-    camera.lookAt(look.x, look.y + (portrait ? 0.2 : 0.9), look.z);
+    camera.position.lerp(want, 1 - Math.exp(-dt * P.follow[1]));
+    if (Math.abs(cam.fov - P.fov) > 0.05) { cam.fov += (P.fov - cam.fov) * (1 - Math.exp(-dt * 5)); cam.updateProjectionMatrix(); }
+    const side = portrait ? 0 : P.shoulder;
+    camera.lookAt(look.x + Math.cos(az) * side, look.y + (portrait ? P.up - 0.7 : P.up), look.z - Math.sin(az) * side);
   });
   return null;
 }

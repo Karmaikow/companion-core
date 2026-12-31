@@ -11,7 +11,8 @@ Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi c
   encolhe, menu e conversa viram botões e as 9 habilidades cabem inteiras.
 - [x] **O mesmo no celular** (2026-12-31; falta ver num celular de verdade): passeando sobra pouca coisa
   na tela, perto de um recurso o botão grande vira "Coletar" e na luta aparecem habilidades e a vida do alvo.
-- [ ] **Testar outros modos de câmera.** *Hoje:* um só, de cima, que gira e aproxima. Atrás de prédio ela fica tapada.
+- [ ] **Testar outros modos de câmera.** Prontos na branch `camera`, falta aprovar: livre, aventura e tática
+  (Ajustes → Tela, ou T), e os prédios da cidade não tapam mais a visão.
 
 ## Mundo
 - [ ] **Terminar a zona de combate** antes da cidade. *Hoje:* há relevo, fosso e pontes; o que falta está em

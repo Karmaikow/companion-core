@@ -14,7 +14,7 @@ export function BiomePreview({ biome, daylight, seed, open, weather }: { biome: 
     <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 9, 13], fov: 34, near: 0.3, far: 140 }} gl={{ antialias: true }} onCreated={({ gl }) => { gl.toneMapping = THREE.NeutralToneMapping; }}>
       <Sky daylight={daylight} palette={b.palette} />
       <WindClock />
-      <CameraRig />
+      <CameraRig mode="livre" />
       <Terrain world={world} palette={b.palette} />
       {b.settings.cliffs && <Cliffs world={world} quality="high" palette={b.palette} />}
       <GrassBlades world={world} count={Math.round(2200 * b.settings.grassBlades)} palette={b.palette} />

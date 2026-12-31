@@ -43,6 +43,13 @@ export const meshFields = new Map<string, MeshField>();
 const baked = new Map<string, MeshField>();
 const bvhs = new WeakMap<THREE.BufferGeometry, MeshBVH>();
 
+/** BVH da malha, feito uma vez só (a colisão e a câmera usam o mesmo). */
+export function bvhOf(g: THREE.BufferGeometry): MeshBVH {
+  let b = bvhs.get(g);
+  if (!b) { b = new MeshBVH(g); bvhs.set(g, b); }
+  return b;
+}
+
 interface Part { bvh: MeshBVH; inv: THREE.Matrix4; m: THREE.Matrix4; box: THREE.Box3 }
 const ray = new THREE.Ray(), local = new THREE.Ray(), pt = new THREE.Vector3();
 
@@ -77,8 +84,8 @@ export function bakeMeshField(id: string, key: string, obj: THREE.Object3D, base
     const meshes: THREE.Mesh[] = [];
     obj.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as THREE.SkinnedMesh).isSkinnedMesh && m.geometry?.attributes.position) meshes.push(m); });
     for (const m of meshes) {
-      let bvh = bvhs.get(m.geometry);
-      if (!bvh) { bvh = new MeshBVH(m.geometry); bvhs.set(m.geometry, bvh); await idle(); if (!alive) return; }
+      const fresh = !bvhs.has(m.geometry), bvh = bvhOf(m.geometry);
+      if (fresh) { await idle(); if (!alive) return; }
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       const box = m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld);
       all.union(box);

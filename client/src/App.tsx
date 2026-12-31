@@ -21,6 +21,8 @@ import { EcosPanel } from './ui/EcosPanel';
 import { MissionsPanel } from './ui/MissionsPanel';
 import { PactoPanel } from './ui/PactoPanel';
 import { GameClock, LocationHud, QuestTracker } from './ui/GameHud';
+import { settings } from './settings';
+import { CAMERA_LABEL, cameraModeOf, nextCameraMode } from './scene/cameraMode';
 import { ChatComposer } from './ui/ChatComposer';
 import { Joystick, RotateHint, useCompactWindow, useTouchLandscape } from './ui/TouchControls';
 import { useSkills } from './ui/skillState';
@@ -406,6 +408,16 @@ export function App() {
   const built0 = useBuildSync(equipBonus);
   const built = useMemo(() => (carry.load.moveMul === 1 ? built0 : { ...built0, moveSpeed: built0.moveSpeed * carry.load.moveMul }), [built0, carry.load.moveMul]);
   const bowEquipped = gear.weapon?.type === 'arco';
+  // T troca a câmera (também em Ajustes → Tela)
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 't' || el?.closest('input, textarea, select, [contenteditable=true]')) return;
+      const next = nextCameraMode(cameraModeOf(settings().camera));
+      settings().set({ camera: next }); toast('Câmera: ' + CAMERA_LABEL[next], 'soft');
+    };
+    window.addEventListener('keydown', down); return () => window.removeEventListener('keydown', down);
+  }, [toast]);
   // teclado: F ataca (segurar carrega o arco); Espaço pula, E defende e C senta ficam no Companion; ignorado enquanto digita
   useEffect(() => {
     const typing = () => { const el = document.activeElement; return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'); };

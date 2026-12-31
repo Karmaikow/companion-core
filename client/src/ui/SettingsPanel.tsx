@@ -1,6 +1,7 @@
 /** Ajustes: controles do mouse, mira, postura explorando sozinha, falas, voz e números de dano (neste navegador). */
 import { useEffect, useState } from 'react';
 import { useSettings, type Settings } from '../settings';
+import { CAMERA_LABEL, CAMERA_MODES, cameraModeOf, type CameraMode } from '../scene/cameraMode';
 import { useGame } from '../store';
 import { useHud } from './hudLayout';
 import { useTouchLandscape } from './TouchControls';
@@ -66,6 +67,8 @@ export function SettingsPanel() {
       {s.micMode === 'uma' && <Choice k="voiceAutoSend" label="Ao terminar a frase" options={[[true, 'Envia sozinho'], [false, 'Deixa na caixa']]} />}
 
       <h3>Tela</h3>
+      <Choice k="camera" label="Câmera" options={CAMERA_MODES.map((m) => [m, CAMERA_LABEL[m]] as [CameraMode, string])}
+        hint={{ livre: 'De cima. Gira só quando você arrasta.', aventura: 'Perto e baixa. Vai para trás de quem anda; arraste também para cima e para baixo.', tatica: 'Alta e afastada, para ver os monstros em volta.' }[cameraModeOf(s.camera)] + (touch ? '' : ' A tecla T troca de câmera no jogo.')} />
       <fieldset className="set-row">
         <legend>Botões de ação (celular deitado)</legend>
         <div className="chips">

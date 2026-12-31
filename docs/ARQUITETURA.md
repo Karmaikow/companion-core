@@ -410,6 +410,17 @@ Os efeitos deixaram de ser pontos com textura e passaram a usar um motor própri
 - **Cor da interface: vidro suave.** Fundo `#0d1726` a uns 70%, com o mundo aparecendo por trás, filete de ouro fino
   (`.deco` e `--hud-ink` em `game-hud.css`). Nada de azul saturado e fechado em peça nova. A janela grande do mapa fica de
   fora: tem arte própria.
+
+### Modos de câmera (2026-12-31)
+
+- **Livre** (padrão, igual à de sempre), **Aventura** (perto e baixa, vai para trás de quem anda, arrastar também
+  inclina) e **Tática** (alta). Ficam em Ajustes → Tela → Câmera; no teclado, **T** troca (V já é o microfone).
+- As contas são puras e testadas em `scene/cameraMode.ts`; quem move é o `CameraRig` (`Biome.tsx`). A aventura não gira
+  sozinha na luta (`useHudMode`) nem até 1,5 s depois de a pessoa arrastar.
+- **Prédio na frente (Áster), nos três modos:** `scene/cameraSolids.ts` lança um raio contra as malhas de verdade, com o BVH
+  da colisão, umas 10 vezes por segundo. De cima, a câmera sobe até enxergar; na aventura, chega mais perto antes de subir.
+  Debaixo de toldo, visto de cima, fica como está. No mundo aberto não há peça registrada: lá as árvores somem da frente.
+- No dev, `window.__cam()` mostra giro, inclinação e se algo tapa a visão.
 - `scene/targets.ts` guarda os alvos fora do `Combat.tsx`, para a interface ler sem carregar o 3D.
 
 ## Animações por papel, campo de treino e iluminação (v1.24)
