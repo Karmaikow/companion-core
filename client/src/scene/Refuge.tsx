@@ -174,7 +174,7 @@ export function Refuge(props: RefugeProps) {
     >
       <Sky daylight={daylight} palette={biome.palette} />
       <WindClock />
-      <CameraRig />
+      <CameraRig ground={world.heightAt} />
       <Terrain world={world} palette={biome.palette} walkable={!!props.model && !modelFailed} />
       <ClickMarker world={world} />
       {biome.settings.cliffs && <Cliffs world={world} quality={props.quality} palette={biome.palette} />}

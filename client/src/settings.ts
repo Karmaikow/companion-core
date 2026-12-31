@@ -3,6 +3,7 @@
  * quanto ela fala, voz (ouvir as respostas e falar pelo microfone) e números de dano.
  */
 import { create } from 'zustand';
+import type { CameraMode } from './scene/cameraMode';
 
 export interface Settings {
   /** clique esquerdo no chão: andar até lá, ou atacar (aí o clique direito anda) */
@@ -32,13 +33,15 @@ export interface Settings {
   /** ordens no chat ("ataque!", "fuja!") também vão para a conversa com a IA (ela responde do jeito dela) */
   ordersToChat: boolean;
   damageNumbers: boolean;
+  /** jeito da câmera (ver scene/cameraMode.ts); T troca */
+  camera: CameraMode;
   /** chão do mundo aberto com textura de detalhe (em teste) */
   groundDetail: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   click: 'andar', attackAim: 'mouse', skillAim: 'mouse', posture: 'defensiva', fleeAt: 0.3, aiWait: 6, chatter: 'normal', barkSource: 'ia',
-  voiceOut: false, voiceName: '', voiceAutoSend: true, micMode: 'sempre', ordersToChat: true, damageNumbers: true, groundDetail: false,
+  voiceOut: false, voiceName: '', voiceAutoSend: true, micMode: 'sempre', ordersToChat: true, damageNumbers: true, camera: 'livre', groundDetail: false,
 };
 
 const KEY = 'companion-core:settings:v2';

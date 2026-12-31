@@ -26,6 +26,7 @@ import { CompanionModel, type Gear, type Roam } from './CompanionModel';
 import { CombatFx } from './Combat';
 import { RemoteCompanions } from './RemoteCompanions';
 import { WeatherFx } from './Weather';
+import { addCameraSolid } from './cameraSolids';
 import { AssetBoundary, CameraRig, ClickMarker, Sky, WindClock } from './Biome';
 import { colliders, companionFocus, decks, groundDown, groundMove, groundPointer, moveRequest, requestMove, smooth, type Circle, type WorldShape } from './world';
 import { hoverCursor } from '../ui/gameCursor';
@@ -593,6 +594,9 @@ export function Piece({ p, onPick, walkable = false }: { p: CityPiece; onPick?: 
     if (!mesh || !box.current) return;
     return bakeMeshField(p.id, [p.url, p.x, p.y, p.z, p.rot, p.scale].join('|'), box.current, p.y);
   }, [mesh, scene, p.id, p.url, p.x, p.y, p.z, p.rot, p.scale]);
+  // prédio e muralha (e as torres das pontes) não podem ficar entre a câmera e o Companion
+  const tall = walkable && (mesh || !!p.wall);
+  useEffect(() => (tall && box.current ? addCameraSolid(p.id, box.current) : undefined), [tall, scene, p.id, p.url, p.x, p.y, p.z, p.rot, p.scale]);
   // prédio: o piso dele recebe o clique de andar; o resto abre a loja
   const handlers = mesh ? buildingHandlers(p.y, onPick) : pickHandlers(onPick);
   return <group ref={reg} {...handlers}><Clone object={scene} position={[p.x, p.y, p.z]} rotation={[0, p.rot, 0]} scale={p.scale} castShadow receiveShadow /></group>;
@@ -716,7 +720,7 @@ export function AsterScene(props: AsterSceneProps) {
       <Sky daylight={daylight} palette={out ? SKY_OUT : SKY_CITY} follow fogFar={out ? 520 : 240} />
       {props.weather && <WeatherFx kind={props.weather.kind} intensity={props.weather.intensity} world={shape} />}
       <WindClock />
-      <CameraRig ground={out ? outskirtsHeight : undefined} />
+      <CameraRig ground={shape.heightAt} />
       <ClickMarker world={shape} />
       {out ? <OutskirtsView layout={props.layout} state={props.state} high={high} /> : <CityInside layout={props.layout} state={props.state} />}
       <Suspense fallback={null}>
