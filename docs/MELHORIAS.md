@@ -7,9 +7,9 @@ Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi c
   a posição do Companion (2026-12-31). Falta ver num celular de verdade. Para mais nitidez: arte sem letreiros e maior.
 
 ## Tela
-- [ ] **Interface menor em tela estreita.** Pronta na branch `tela-adaptavel`, falta aprovar: na janela pequena a ficha
+- [x] **Interface menor em tela estreita** (2026-12-31): na janela pequena a ficha
   encolhe, menu e conversa viram botões e as 9 habilidades cabem inteiras.
-- [ ] **O mesmo no celular.** Pronto na mesma branch (proposta 3, "se adapta"), falta aprovar: passeando sobra pouca coisa
+- [x] **O mesmo no celular** (2026-12-31; falta ver num celular de verdade): passeando sobra pouca coisa
   na tela, perto de um recurso o botão grande vira "Coletar" e na luta aparecem habilidades e a vida do alvo.
 - [ ] **Testar outros modos de câmera.** *Hoje:* um só, de cima, que gira e aproxima. Atrás de prédio ela fica tapada.
 
