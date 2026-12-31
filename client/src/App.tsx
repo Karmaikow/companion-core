@@ -58,7 +58,7 @@ import { OTHER_TAB_TEXT, claimTab } from './net/tabGuard';
 const TAB_GROUPS: { label: string; tabs: { key: Tab; label: string }[] }[] = [
   { label: 'Companion', tabs: [{ key: 'chat', label: 'Conversa' }, { key: 'bond', label: 'Vínculo' }, { key: 'skills', label: 'Habilidades' }] },
   { label: 'Jornada', tabs: [{ key: 'quests', label: 'Quests' }, { key: 'missoes', label: 'Missões' }, { key: 'diary', label: 'Diário' }, { key: 'memories', label: 'Memórias' }] },
-  { label: 'Bolsa', tabs: [{ key: 'inventory', label: 'Inventário' }, { key: 'recipes', label: 'Receitas' }] },
+  { label: 'Bolsa', tabs: [{ key: 'inventory', label: 'Inventário' }, { key: 'ecos', label: 'Coleta' }, { key: 'recipes', label: 'Receitas' }] },
   { label: 'Ofícios', tabs: [{ key: 'pacto', label: 'Oficina' }, { key: 'forja', label: 'Forja Primordial' }] },
   { label: 'Mundo', tabs: [{ key: 'social', label: 'Amigos e grupo' }] },
   { label: 'Sistema', tabs: [{ key: 'settings', label: 'Ajustes' }] },

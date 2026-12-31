@@ -50,6 +50,8 @@ export function EcosPanel() {
 export function Bag() {
   const view = useEcos((s) => s.view)!;
   const list = bagBatches(view), used = bagUsedOf(view);
+  const [sure, setSure] = useState<string | null>(null); // "largar tudo" pede um segundo toque
+  const drop = (key: string, qty: number) => { setSure(null); void useEcos.getState().call('ecos.drop', { request: rid(), key, qty }).catch(() => null); };
   const byCat = useMemo(() => {
     const m = new Map<ResCategory, typeof list>();
     for (const b of list) { const c = MATERIALS[b.material].category; m.set(c, [...(m.get(c) ?? []), b]); }
@@ -68,7 +70,10 @@ export function Bag() {
             {items.map((b) => (
               <li key={b.key} className="bag-row">
                 <span>{b.qty}× {batchLabel(b.key)} <em>· {batchQuality(b)}</em></span>
-                <button type="button" className="link" onClick={() => void useEcos.getState().call('ecos.drop', { request: rid(), key: b.key, qty: 1 }).catch(() => null)}>largar 1</button>
+                <span className="bag-drop">
+                  <button type="button" className="link" onClick={() => drop(b.key, 1)}>largar 1</button>
+                  {b.qty > 1 && <button type="button" className="link" onClick={() => (sure === b.key ? drop(b.key, b.qty) : setSure(b.key))} onBlur={() => setSure(null)}>{sure === b.key ? `confirmar: largar ${b.qty}` : 'largar tudo'}</button>}
+                </span>
               </li>
             ))}
           </ul>
