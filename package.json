@@ -10,6 +10,7 @@
     "test": "vitest run",
     "sync:rules": "node scripts/sync-rules.mjs",
     "bundle:fn": "node scripts/sync-rules.mjs && node scripts/bundle-refuge.mjs",
+    "conteudo": "node scripts/validar-conteudo.mjs",
     "assets:migrate": "node scripts/migrate-world-assets.mjs"
   },
   "devDependencies": {
