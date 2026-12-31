@@ -924,3 +924,15 @@ Prompt com o mundo de fantasia, regra explícita de pronomes ("mim" = a pessoa; 
 - `spawnBlocked` (`shared/rules/worldgen.ts`): criatura não nasce a menos de 30 m do Portal do Refúgio nem de 45 m da Estrada
   para Áster (`SPAWN_SAFE`), além das trilhas e pedras-guia.
 - Parada, a Companion passeia em volta de onde foi deixada e, sem ordem, não persegue monstro a mais de 16 m dali.
+
+## Chão e sombras de Áster (2026-12-31)
+- **Chão** (`scene/cityGround.ts`): um material com uma textura de 512 px feita uma vez (calçada, terra, capim e manchas, um desenho
+  por canal). As cores saem de `layout.ground`, do Estúdio da Cidade. A praça (19 m) são lajes em anel, desenhadas por conta.
+- **Mapa de contato** (`scene/groundContact.ts`): quando as peças param de chegar, uma câmera de cima desenha uma vez a fatia rente ao
+  chão e borra. R = sombra ao pé da parede, G = calçada, B = rua (sem capim). Refaz sozinho se uma peça entra ou sai. Peça com colisão ou da
+  muralha conta como prédio; sem colisão, como rua; ponte não entra. O Estúdio não registra as peças: lá aparece só o chão.
+- **Sol**: `<Sky shadowRange={24} />` na cidade; a sombra anda em passos inteiros do mapa, para a borda não tremer. Sem `shadowRange`
+  (Refúgio, mundo, arredores) nada muda. Peças com menos de 30 cm de altura deixam de projetar sombra.
+- **Custo** (Radeon integrada, 1366×768, mediana por quadro em 5 pontos, 2 ou 3 rodadas): de 9,2–13,5 ms para 10,3–15,0 ms. Uma vez, ao
+  entrar: ~130 ms na textura e 40–90 ms no mapa.
+- **Teste:** no dev, `?hora=12` fixa a luz de Áster só na imagem.

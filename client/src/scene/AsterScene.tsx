@@ -7,7 +7,7 @@
  * Sem luzes pontuais (pesam em todo material a cada quadro): o brilho vem de materiais sem luz + bloom.
  */
 import { createContext, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Clone, Html, useGLTF } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette, ToneMapping, SMAA } from '@react-three/postprocessing';
 import { AdaptiveResolution } from './AdaptiveResolution';
@@ -27,6 +27,8 @@ import { CombatFx } from './Combat';
 import { RemoteCompanions } from './RemoteCompanions';
 import { WeatherFx } from './Weather';
 import { addCameraSolid } from './cameraSolids';
+import { cityGroundMaterial } from './cityGround';
+import { CONTACT_SPAN, addGroundContact, bakeGroundContact, contactTarget, hasGroundContact, onGroundContact } from './groundContact';
 import { AssetBoundary, CameraRig, ClickMarker, Sky, WindClock } from './Biome';
 import { colliders, companionFocus, decks, groundDown, groundMove, groundPointer, moveRequest, requestMove, smooth, type Circle, type WorldShape } from './world';
 import { hoverCursor } from '../ui/gameCursor';
@@ -478,28 +480,31 @@ function TrenchesAndFields({ dead }: { dead: boolean }) {
 // Cidade por dentro
 // ---------------------------------------------------------------------------
 
+/** Mapa de contato dos prédios com o chão, refeito só quando uma peça entra ou sai (espera as peças pararem de chegar). */
+function useGroundContact(): THREE.Texture {
+  const { gl, scene } = useThree();
+  const target = useMemo(contactTarget, []);
+  useEffect(() => {
+    let timer = 0;
+    const later = () => { clearTimeout(timer); timer = window.setTimeout(() => { if (hasGroundContact()) bakeGroundContact(gl, scene, target); }, 350); };
+    const off = onGroundContact(later); later();
+    return () => { clearTimeout(timer); off(); };
+  }, [gl, scene, target]);
+  useEffect(() => () => target.dispose(), [target]);
+  return target.texture;
+}
+
 /** Chão da cidade: o miolo até o fosso de dentro e o anel sob a muralha; no meio, o fosso com água e barrancos. */
 export function CityGround({ layout, walkable = true }: { layout: CityLayout; walkable?: boolean }) {
-  const geos = useMemo(() => {
-    const base = C(layout.ground.color), plaza = C(layout.ground.plaza), c = new THREE.Color();
-    const paint = (g: THREE.BufferGeometry) => {
-      const pos = g.attributes.position as THREE.BufferAttribute, col = new Float32Array(pos.count * 3);
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i), y = pos.getY(i), r = Math.hypot(x, y);
-        c.copy(base).lerp(plaza, 1 - smooth(16, 22, r)).multiplyScalar(0.92 + noise2(x * 0.4, y * 0.4) * 0.16);
-        col.set([c.r, c.g, c.b], i * 3);
-      }
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      g.rotateX(-Math.PI / 2);
-      return g;
-    };
-    return [paint(new THREE.CircleGeometry(MOAT_IN[0], 128)), paint(new THREE.RingGeometry(MOAT_IN[1], CITY_R + 45, 128, 2))];
-  }, [layout.ground.color, layout.ground.plaza]);
+  const geos = useMemo(() => [new THREE.CircleGeometry(MOAT_IN[0], 128), new THREE.RingGeometry(MOAT_IN[1], CITY_R + 45, 128, 2)].map((g) => g.rotateX(-Math.PI / 2)), []);
   useEffect(() => () => geos.forEach((g) => g.dispose()), [geos]);
+  const contact = useGroundContact();
+  const mat = useMemo(() => cityGroundMaterial({ color: layout.ground.color, plaza: layout.ground.plaza }, contact, CONTACT_SPAN), [layout.ground.color, layout.ground.plaza, contact]);
+  useEffect(() => () => mat.dispose(), [mat]);
   const bank = useMemo(() => new THREE.MeshLambertMaterial({ color: '#8d8573', side: THREE.DoubleSide }), []);
   return (
     <group>
-      {geos.map((g, i) => <mesh key={i} geometry={g} receiveShadow {...(walkable ? walkHandlers() : {})}><meshLambertMaterial vertexColors /></mesh>)}
+      {geos.map((g, i) => <mesh key={i} geometry={g} material={mat} receiveShadow {...(walkable ? walkHandlers() : {})} />)}
       {/* fosso de dentro: barrancos de pedra, fundo escuro e a água */}
       {MOAT_IN.map((r) => <mesh key={r} position={[0, -MOAT_DEPTH / 2, 0]} material={bank}><cylinderGeometry args={[r, r, MOAT_DEPTH, 160, 1, true]} /></mesh>)}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -MOAT_DEPTH, 0]}><ringGeometry args={[MOAT_IN[0], MOAT_IN[1], 160, 1]} /><meshLambertMaterial color="#1d3440" /></mesh>
@@ -597,6 +602,17 @@ export function Piece({ p, onPick, walkable = false }: { p: CityPiece; onPick?: 
   // prédio e muralha (e as torres das pontes) não podem ficar entre a câmera e o Companion
   const tall = walkable && (mesh || !!p.wall);
   useEffect(() => (tall && box.current ? addCameraSolid(p.id, box.current) : undefined), [tall, scene, p.id, p.url, p.x, p.y, p.z, p.rot, p.scale]);
+  // onde a peça toca o chão (sombra de contato, calçada); ponte passa por cima da água
+  const touches = walkable && p.wall !== 'ponte' ? (p.wall || p.solid > 0 ? 'predio' as const : 'rua' as const) : null;
+  useEffect(() => {
+    const o = box.current;
+    if (!touches || !o) return;
+    // peça pequena ou rente ao chão não muda a sombra do sol, mas custa um desenho a mais
+    const b = new THREE.Box3(), size = new THREE.Vector3();
+    o.updateWorldMatrix(true, true);
+    o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && (b.setFromObject(m).getSize(size).y < 0.3 || size.length() < 0.6)) m.castShadow = false; });
+    return addGroundContact(p.id, o, touches);
+  }, [touches, scene, p.id, p.url, p.x, p.y, p.z, p.rot, p.scale]);
   // prédio: o piso dele recebe o clique de andar; o resto abre a loja
   const handlers = mesh ? buildingHandlers(p.y, onPick) : pickHandlers(onPick);
   return <group ref={reg} {...handlers}><Clone object={scene} position={[p.x, p.y, p.z]} rotation={[0, p.rot, 0]} scale={p.scale} castShadow receiveShadow /></group>;
@@ -693,12 +709,18 @@ function AsterLogic({ map, layout, state, onTravel, onPlace }: { map: AsterMap; 
 
 // ---------------------------------------------------------------------------
 
+/** Luz do dia agora; no dev, `?hora=12` fixa a hora só na imagem (para comparar dia e noite). */
+const daylightNow = () => {
+  const q = import.meta.env.DEV ? new URLSearchParams(location.search).get('hora') : null;
+  return q ? Math.max(0, Math.sin((Number(q) / 24 - 0.25) * Math.PI * 2) * 0.5 + 0.5) : gameTime(Date.now()).daylight;
+};
+
 export function AsterScene(props: AsterSceneProps) {
   const high = props.quality === 'high';
   const out = props.map === 'arredores';
   const shape = out ? OUT_SHAPE : CITY_SHAPE;
-  const [daylight, setDaylight] = useState(() => gameTime(Date.now()).daylight);
-  useEffect(() => { const t = setInterval(() => setDaylight(gameTime(Date.now()).daylight), 60_000); return () => clearInterval(t); }, []);
+  const [daylight, setDaylight] = useState(daylightNow);
+  useEffect(() => { const t = setInterval(() => setDaylight(daylightNow()), 60_000); return () => clearInterval(t); }, []);
   useEffect(() => { companionFocus.set(props.arrive.x, shape.heightAt(props.arrive.x, props.arrive.z), props.arrive.z); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const night = 1 - daylight;
   const roam = useMemo<Roam>(() => ({
@@ -717,7 +739,7 @@ export function AsterScene(props: AsterSceneProps) {
       gl={{ antialias: false, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.NoToneMapping; }}
     >
-      <Sky daylight={daylight} palette={out ? SKY_OUT : SKY_CITY} follow fogFar={out ? 520 : 240} />
+      <Sky daylight={daylight} palette={out ? SKY_OUT : SKY_CITY} follow fogFar={out ? 520 : 240} shadowRange={out ? undefined : 24} />
       {props.weather && <WeatherFx kind={props.weather.kind} intensity={props.weather.intensity} world={shape} />}
       <WindClock />
       <CameraRig ground={shape.heightAt} />

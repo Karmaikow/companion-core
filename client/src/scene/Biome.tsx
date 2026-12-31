@@ -320,8 +320,13 @@ export class AssetBoundary extends Component<{ children: ReactNode }, { failed: 
 
 const GOLD = new THREE.Color('#ffb36b'), FILL_DAY = new THREE.Color('#9fc8ff'), FILL_NIGHT = new THREE.Color('#5b5fb0'), FILL_GOLD = new THREE.Color('#d9a0ff');
 
-export function Sky({ daylight, palette, follow = false, fogFar }: { daylight: number; palette: BiomePalette; /** mundo aberto: a luz (e a sombra) acompanham o Companion */ follow?: boolean; /** distância da névoa (o mundo aberto esconde a borda dos chunks) */ fogFar?: number }) {
+// eixos do sol da cidade, para andar com a sombra em passos inteiros
+const SUN_DIR = new THREE.Vector3(11, 13, 7).normalize(), SUN_FAR = 55;
+const SUN_RIGHT = new THREE.Vector3(0, 1, 0).cross(SUN_DIR).normalize(), SUN_UP = SUN_DIR.clone().cross(SUN_RIGHT);
+
+export function Sky({ daylight, palette, follow = false, fogFar, shadowRange }: { /** até onde vai a sombra do sol (m); sem isto, 16. Com isto, a sombra também não treme ao andar */ shadowRange?: number; daylight: number; palette: BiomePalette; /** mundo aberto: a luz (e a sombra) acompanham o Companion */ follow?: boolean; /** distância da névoa (o mundo aberto esconde a borda dos chunks) */ fogFar?: number }) {
   const { scene } = useThree();
+  const R = shadowRange ?? 16;
   const hemi = useRef<THREE.HemisphereLight>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
   const fill = useRef<THREE.DirectionalLight>(null);
@@ -341,15 +346,24 @@ export function Sky({ daylight, palette, follow = false, fogFar }: { daylight: n
   useFrame(() => {
     const l = sun.current;
     if (!follow || !l) return;
-    l.position.set(companionFocus.x + 11, companionFocus.y + 13, companionFocus.z + 7);
-    l.target.position.copy(companionFocus); l.target.updateMatrixWorld();
+    if (!shadowRange) {
+      l.position.set(companionFocus.x + 11, companionFocus.y + 13, companionFocus.z + 7);
+      l.target.position.copy(companionFocus); l.target.updateMatrixWorld();
+      return;
+    }
+    // anda em passos de um ponto do mapa de sombra (senão a borda da sombra dos prédios ferve enquanto o Companion anda)
+    const step = (shadowRange * 2) / l.shadow.mapSize.x, at = l.target.position;
+    const a = Math.round(companionFocus.dot(SUN_RIGHT) / step) * step, b = Math.round(companionFocus.dot(SUN_UP) / step) * step;
+    at.copy(SUN_RIGHT).multiplyScalar(a).addScaledVector(SUN_UP, b).addScaledVector(SUN_DIR, companionFocus.dot(SUN_DIR));
+    l.position.copy(at).addScaledVector(SUN_DIR, SUN_FAR);
+    l.target.updateMatrixWorld();
   });
   return (
     <>
       <hemisphereLight ref={hemi} />
       {/* sol mais baixo (sombras mais longas e desenhadas) */}
       <directionalLight ref={sun} position={[11, 13, 7]} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.035} shadow-radius={3}
-        shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={16} shadow-camera-bottom={-16} shadow-camera-near={1} shadow-camera-far={60} />
+        shadow-camera-left={-R} shadow-camera-right={R} shadow-camera-top={R} shadow-camera-bottom={-R} shadow-camera-near={1} shadow-camera-far={shadowRange ? SUN_FAR * 2 : 60} />
       {/* luz de preenchimento do lado oposto (o céu refletido), sem sombra: tira o "chapado" do lado escuro */}
       <directionalLight ref={fill} position={[-8, 6, -10]} />
     </>
