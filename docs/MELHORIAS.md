@@ -29,7 +29,7 @@ Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi c
   ferramenta presa certo na mão; o material voa até a Companion. Ver "O golpe da coleta" em `ECOS_DA_TERRA.md`.
 - [x] **Melhor forma de rig e de criar 3D** (2026-12-31, branch `rig-pele`): continua malha do gerador + Mesh2Motion, agora com
   conserto da pele (cabelo e roupa presos aos braços). Ver `autorig-companions.md`. Vale também para os
-  bichos (rabo, asa, pelo). Falta: trocar os modelos da Mayuna e dos dois Tobbyas Von.
+  bichos (rabo, asa, pelo). Os dois Tobbyas Von já usam o modelo corrigido. Falta: trocar o da Mayuna.
 
 ## Achado em teste
 - [ ] Engasgos de até 3,7 s ao trocar de mapa.
