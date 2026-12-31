@@ -141,10 +141,10 @@ export function AdminPanel() {
     } catch (e) { setMsg((e as Error).message); setBusy(false); return false; }
   }
 
-  async function finishHumanRig(job: Job, file: File, progress: (message: string) => void = setMsg, opts: { fresh?: boolean } = {}) {
+  async function finishHumanRig(job: Job, file: File, progress: (message: string) => void = setMsg) {
     setBusy(true); setMsg(null);
     try {
-      const count = await finishHumanRigJob(job, file, update, progress, opts);
+      const count = await finishHumanRigJob(job, file, update, progress);
       setMsg('Rig de ' + job.name + ' salvo com ' + count + ' animações novas. Reabra o jogo para carregar o modelo atualizado.');
     } finally { setBusy(false); }
   }
@@ -265,7 +265,7 @@ export function AdminPanel() {
         return (
           <AutoRig url={url} name={rigJob.name} rig="human" onClose={() => setRigJob(null)}
             onDone={async (file, progress) => {
-              await finishHumanRig(job, file, progress, { fresh: true });
+              await finishHumanRig(job, file, progress);
               setRigJob(null);
             }} />
         );

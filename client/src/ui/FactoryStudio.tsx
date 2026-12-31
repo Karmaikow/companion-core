@@ -37,14 +37,8 @@ export async function finishHumanRigJob(
   file: File,
   updateJob: (job: Job, status: string, extra: Record<string, unknown>) => Promise<boolean>,
   progress: (message: string) => void,
-  /** rig recém-feito pelo Mesh2Motion: a pele ainda precisa do conserto (`skinFix`) */
-  opts: { fresh?: boolean } = {},
 ) {
   const { prepareRigPackage } = await import('../m2m/rigPackage');
-  if (opts.fresh) {
-    progress('Soltando cabelo e roupa dos braços…');
-    file = (await (await import('../m2m/skinFix')).fixRigSkin(file)).file;
-  }
   const pack = await prepareRigPackage(file, progress);
   progress('Enviando modelo e animações…');
   const modelPath = await putJobFile(job, file, 'model', 'model/gltf-binary');
