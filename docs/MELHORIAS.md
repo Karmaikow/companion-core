@@ -3,7 +3,7 @@
 Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi conferido no código e na cidade publicada.
 
 ## Se localizar
-- [ ] *(pronto na branch `mapas`, falta aprovar)* **Mapa do mundo**: ficamos perdidos, sem saber onde estamos. *Hoje:* minimapa redondo sem nomes, sem destino e sem os
+- [ ] *(refeito no estilo da referência dela na branch `mapas`, falta aprovar)* **Mapa do mundo**: ficamos perdidos, sem saber onde estamos. *Hoje:* minimapa redondo sem nomes, sem destino e sem os
   lugares importantes (portal, Estrada para Áster).
 - [ ] *(idem)* **Mapa da zona de combate** (arredores de Áster). *Hoje:* não existe; o mapa só aparece no Companion World.
 - [ ] *(idem)* **Mapa da cidade**, com lojas, escolas e Casa dos Ecos. *Hoje:* não existe. A cidade já tem a posição de cada lugar

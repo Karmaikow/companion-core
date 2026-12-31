@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CITY_LAYOUT, GATE_IDS, OUT_ARRIVAL, sanitizeCityLayout, type CompanionWorld } from '@rules';
-import { cityPlaces, directionOf, onDial, outskirtsPlaces, pieceShape, worldPlaces } from './mapData';
+import { cityPoint, outskirtsPoint, worldPoint, ART_H, ART_W } from './mapArt';
+import { cityPlaces, directionOf, fitLabels, onDial, outskirtsPlaces, worldPlaces } from './mapData';
 
 const site = (i: number, name: string, extra = {}) => ({ i, j: 0, x: i * 90, z: 0, biome: 0, name, home: false, ...extra });
 const world = { sites: [site(0, 'Portal do Refúgio', { home: true }), site(-3, 'Estrada para Áster', { gate: 'aster' }), site(1, 'Vale Lumina'), site(2, 'Pedra Serena')], biomes: [{ name: 'Prados' }] } as unknown as CompanionWorld;
@@ -26,16 +27,28 @@ describe('mapas', () => {
     expect(names('normal')).toEqual(expect.arrayContaining(['Torre Central', 'Loja de Poções', 'Casa dos Ecos', 'Portão Sul']));
     expect(names('normal')).not.toContain('Bar');
     expect(names('destruida')).not.toContain('Loja de Poções');
-    const piece = { id: 'p', name: 'x', url: '/a.glb', x: -25, y: 0, z: -24, rot: 0, scale: 1, show: 'ambos' as const, solid: 4 }, places = cityPlaces(l, 'normal');
-    expect(pieceShape(piece, places)).toMatchObject({ kind: 'casa', place: { name: 'Loja de Poções' } });
-    expect(pieceShape({ ...piece, name: 'Rua · trilha' }, places)?.kind).toBe('rua');
-    expect(pieceShape({ ...piece, wall: 'trecho' }, places)).toBeNull();
-    expect(pieceShape({ ...piece, x: 40, solid: 0 }, places)).toBeNull();
+    expect(cityPlaces(l, 'normal').find((p) => p.name === 'Loja de Poções')).toMatchObject({ icon: 'frasco' });
   });
   it('destino longe fica na borda do minimapa, na direção certa', () => {
     expect(onDial(10, 0, 50, 100, 5)).toMatchObject({ x: 60, y: 50, off: false });
     const far = onDial(0, -500, 50, 100, 5);
     expect(far.off).toBe(true); expect(far.x).toBeCloseTo(50); expect(far.y).toBeCloseTo(5);
     expect([directionOf(0, -1), directionOf(1, 1), directionOf(-1, 0)]).toEqual(['norte', 'sudeste', 'oeste']);
+  });
+  // andar para o leste tem de levar a seta para a direita, e para o sul, para baixo: a arte é deformada, mas não pode dobrar
+  it.each([['cidade', cityPoint, 60], ['arredores', outskirtsPoint, 236], ['mundo', worldPoint, 300]] as const)('%s: a folha não dobra e cabe na imagem', (_, point, r) => {
+    const step = r / 40;
+    for (let x = -r; x <= r; x += step) for (let z = -r; z <= r; z += step) {
+      if (Math.hypot(x, z) > r) continue;
+      const [u, v] = point(x, z);
+      expect(u > 0 && u < ART_W && v > 0 && v < ART_H, `${x},${z} fora`).toBe(true);
+      const e = point(x + 0.5, z), s = point(x, z + 0.5), turn = (e[0] - u) * (s[1] - v) - (e[1] - v) * (s[0] - u);
+      expect(turn > 0, `${x.toFixed(1)},${z.toFixed(1)} dobrou`).toBe(true);
+    }
+  });
+  it('nomes: quem encosta em outro some, a não ser os obrigatórios', () => {
+    const at = (id: string, x: number, must = false) => ({ id, x, y: 50, w: 80, must });
+    expect([...fitLabels([at('a', 100), at('b', 155), at('c', 300)], 20, 10)]).toEqual(['a', 'c']);
+    expect(fitLabels([at('a', 100), at('b', 155, true)], 20, 10).has('b')).toBe(true);
   });
 });

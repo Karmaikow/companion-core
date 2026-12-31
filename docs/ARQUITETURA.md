@@ -803,12 +803,19 @@ Prompt com o mundo de fantasia, regra explícita de pronomes ("mim" = a pessoa; 
   - **Teleporte do modo GOD** (aba Teleporte): pedras-guia do Companion World, chegada e portões dos Arredores,
     portões e marcadores da Cidade, coordenadas no mapa atual e os jogadores (com o mapa de cada um). No mesmo
     mapa só move o Companion (`teleport` em `scene/world.ts`); em outro, o App troca de mapa já no ponto.
-  - **Mapas** (`ui/mapData.ts` = lugares e desenho do fundo; `ui/WorldMap.tsx` = minimapa e mapa grande, tecla M): um
-    componente para Companion World, arredores e cidade. O fundo é pintado uma vez por mapa e o minimapa mostra um
-    recorte dele. O da cidade sai do layout publicado (peças `Rua`, construções e marcadores): mudou no Estúdio, mudou no
-    mapa. Marcador deixado a menos de 3 m do Cristal conta como não posicionado e não aparece. Portal do Refúgio e
-    Estrada para Áster aparecem sempre; as outras pedras-guia ganham nome quando são descobertas. Tocar num lugar marca o
-    destino (seta na borda do minimapa e distância); ele some na chegada.
+  - **Mapas** (`ui/WorldMap.tsx` = minimapa e janela de mapa, tecla M; `ui/mapData.ts` = lugares e textos; `ui/mapArt.ts` =
+    a conta que leva metros do jogo ao ponto da folha; `ui/mapIcons.tsx` = desenhos): três folhas ilustradas de 1400 × 1000
+    em `public/assets/mapas`, uma por aba, com o painel do Companion à esquerda e a lista de lugares à direita. Os nomes,
+    ícones, seta e destino são escritos ao vivo por cima, a partir dos marcadores publicados.
+    - A arte da cidade e dos arredores veio da criadora: `scripts/limpar-arte-mapa.mjs` tira os letreiros. Ela não segue a
+      escala do jogo; `mapArt.ts` a deforma por pontos conhecidos (o teste confere que a folha não dobra). **Mudou um prédio
+      de lugar no Estúdio? A plaqueta acompanha, mas o desenho do prédio não**: precisa de arte nova e do ponto em `C`.
+    - A folha do Companion World é pintada do terreno de verdade (biomas publicados, trilhas, matas) por
+      `scripts/pintar-mapa-mundo.mjs`. **Mudou um bioma do mundo? Rodar de novo.**
+    - Marcador a menos de 3 m do Cristal conta como não posicionado e não aparece. Portal do Refúgio e Estrada para Áster
+      aparecem sempre; as outras pedras-guia ganham nome quando são descobertas. Tocar num lugar marca o destino (seta na
+      borda do minimapa e distância); ele some na chegada. Nome que encosta em outro fica só com o ícone. Cidade destruída:
+      a mesma folha, escurecida.
   - Cena: `scene/AsterScene.tsx` (sem luzes pontuais; placas numa camada própria). Testes no jogo: `?aster`,
     `?cidade`, `?destruida`, `?estrada` (Companion World ao lado do portal). Faltam: monstros e cerco (fases 3 e 5),
     os painéis das lojas/escolas (fase 4).

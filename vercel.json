@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/assets/itens/(.*)",
+      "source": "/assets/(itens|mapas)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

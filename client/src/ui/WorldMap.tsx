@@ -1,32 +1,27 @@
 /**
- * Mapas do jogo (Companion World, arredores de Áster e a cidade): o minimapa redondo no canto e o mapa grande, que abre
- * no toque ou na tecla M. No mapa grande dá para marcar um destino; ele vira uma seta na borda do minimapa, com a distância.
+ * Mapas do jogo: o minimapa redondo no canto e a janela de mapa (toque nele ou tecla M), com uma aba para cada lugar.
+ * Na folha ou na lista dá para marcar um destino; ele vira uma seta na borda do minimapa, com a distância.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { companionFocus, companionPose } from '../scene/world';
 import { useGame } from '../store';
-import { directionOf, onDial, type MapKey, type MapPlace, type MapSheet } from './mapData';
+import { ART_H, ART_W } from './mapArt';
+import { directionOf, fitLabels, onDial, type MapKey, type MapPlace, type MapSheet } from './mapData';
+import { Corners, MAP_ICON, PlaceIcon, Skyline, Star } from './mapIcons';
 
-const usePins = create<{ pins: Partial<Record<MapKey, string>> }>(() => ({ pins: {} }));
-const setPin = (key: MapKey, id: string | null) => usePins.setState((s) => ({ pins: { ...s.pins, [key]: id ?? undefined } }));
+export const useMap = create<{ open: boolean; pins: Partial<Record<MapKey, string>> }>(() => ({ open: false, pins: {} }));
+const setPin = (key: MapKey, id: string | null) => useMap.setState((s) => ({ pins: { ...s.pins, [key]: id ?? undefined } }));
+const close = () => useMap.setState({ open: false });
 
-/** O fundo de cada mapa é pintado uma vez e reaproveitado pelo minimapa (um recorte) e pelo mapa grande. */
-const SHEET_PX = 768;
-const papers = new Map<MapKey, { stamp: unknown; canvas: HTMLCanvasElement; step: (() => boolean) | null }>();
-function paper(sheet: MapSheet): HTMLCanvasElement {
-  let p = papers.get(sheet.key);
-  if (!p || p.stamp !== sheet.stamp) {
-    const canvas = document.createElement('canvas'); canvas.width = canvas.height = SHEET_PX;
-    p = { stamp: sheet.stamp, canvas, step: sheet.paint(canvas.getContext('2d')!, SHEET_PX) };
-    papers.set(sheet.key, p);
-  }
-  return p.canvas;
+const images = new Map<string, HTMLImageElement>();
+function image(src: string): HTMLImageElement | null {
+  let im = images.get(src);
+  if (!im) { im = new Image(); im.decoding = 'async'; im.src = src; images.set(src, im); }
+  return im.complete && im.naturalWidth ? im : null;
 }
-/** Continua a pintura do fundo que ficou pela metade (uma vez por quadro). */
-function paintMore() { for (const p of papers.values()) if (p.step?.()) p.step = null; }
+const paths = Object.fromEntries(Object.entries(MAP_ICON).map(([k, d]) => [k, typeof Path2D === 'undefined' ? null : new Path2D(d)]));
 
-const FONT = '"Alegreya Sans", sans-serif';
 /** Ajusta o canvas ao tamanho na tela (nítido em tela de alta densidade) e devolve o lado em px de CSS. */
 function fit(cvs: HTMLCanvasElement): [CanvasRenderingContext2D, number] {
   const size = cvs.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.round(size * dpr);
@@ -35,48 +30,43 @@ function fit(cvs: HTMLCanvasElement): [CanvasRenderingContext2D, number] {
   return [g, size];
 }
 function badge(g: CanvasRenderingContext2D, p: MapPlace, x: number, y: number, r: number) {
-  if (p.hidden) { g.globalAlpha = 0.6; r *= 0.5; }
-  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = p.hidden ? '#28244a' : '#0f1838'; g.fill();
-  g.lineWidth = Math.max(1.2, r * 0.18); g.strokeStyle = p.color; g.stroke();
-  if (!p.hidden) { g.fillStyle = p.color; g.font = `${Math.round(r * 1.15)}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.icon, x, y + 0.5); }
+  if (p.hidden) { g.globalAlpha = 0.75; r *= 0.45; }
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = '#0b1433'; g.fill();
+  g.lineWidth = Math.max(1.2, r * 0.16); g.strokeStyle = p.hidden ? '#a9a6c4' : '#e3c078'; g.stroke();
+  const d = paths[p.icon];
+  if (!p.hidden && d) { g.save(); g.translate(x, y); g.scale(r / 17, r / 17); g.translate(-12, -12); g.lineWidth = 2; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = p.color; g.stroke(d); g.restore(); }
   g.globalAlpha = 1;
 }
 /** Seta do Companion: aponta para onde ele olha. */
-function me(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
-  g.save(); g.translate(x, y); g.rotate(Math.PI - companionPose.yaw);
-  g.beginPath(); g.moveTo(0, -r * 1.35); g.lineTo(r, r); g.lineTo(0, r * 0.45); g.lineTo(-r, r); g.closePath();
-  g.lineJoin = 'round'; g.lineWidth = r * 0.5; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#ff5f86'; g.fill();
-  g.restore();
-}
-function text(g: CanvasRenderingContext2D, s: string, x: number, y: number, color = '#fff6e0') {
-  g.lineJoin = 'round'; g.lineWidth = 3.5; g.strokeStyle = '#0b1330'; g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y);
-}
+const ARROW = 'M0-13.5 10 10 0 4.5-10 10Z';
+const turn = () => 180 - (companionPose.yaw * 180) / Math.PI;
 const distance = (p: { x: number; z: number }) => Math.hypot(p.x - companionFocus.x, p.z - companionFocus.z);
 /** Repete `draw` algumas vezes por segundo (mapa não precisa de 60 quadros). */
-function useDraw(draw: () => void, fps: number, step = false) {
+function useDraw(draw: () => void, fps: number) {
   const fn = useRef(draw); fn.current = draw;
   useEffect(() => {
     let raf = 0, last = 0;
-    const loop = (t: number) => { raf = requestAnimationFrame(loop); if (step) paintMore(); if (t - last >= 1000 / fps - 2) { last = t; fn.current(); } };
+    const loop = (t: number) => { raf = requestAnimationFrame(loop); if (t - last >= 1000 / fps - 2) { last = t; fn.current(); } };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [fps, step]);
+  }, [fps]);
 }
 
-export function WorldMap({ sheet }: { sheet: MapSheet }) {
+/** `sheet` = onde o Companion está; `sheets` = as três folhas, na ordem das abas; `side` = o painel do Companion. */
+export function WorldMap({ sheet, sheets, side, clock }: { sheet: MapSheet; sheets: MapSheet[]; side: ReactNode; clock: ReactNode }) {
   const cvs = useRef<HTMLCanvasElement>(null);
-  const [open, setOpen] = useState(false);
+  const open = useMap((s) => s.open);
   const [far, setFar] = useState<number | null>(null);
-  const pinId = usePins((s) => s.pins[sheet.key]);
+  const pinId = useMap((s) => s.pins[sheet.key]);
   const pin = sheet.places.find((p) => p.id === pinId);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const el = document.activeElement as HTMLElement | null;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'm' || (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable))) return;
-      setOpen((o) => !o);
+      useMap.setState((s) => ({ open: !s.open }));
     };
-    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+    window.addEventListener('keydown', k); return () => { window.removeEventListener('keydown', k); close(); };
   }, []);
   // chegou: tira o destino
   useEffect(() => {
@@ -90,107 +80,135 @@ export function WorldMap({ sheet }: { sheet: MapSheet }) {
 
   useDraw(() => {
     if (!cvs.current?.clientWidth) return;
-    const [g, size] = fit(cvs.current), bg = paper(sheet), half = sheet.mini, k = size / (half * 2);
-    const { x: cx, z: cz } = companionFocus, m = SHEET_PX / (sheet.half * 2);
-    g.fillStyle = '#10183a'; g.fillRect(0, 0, size, size);
-    g.imageSmoothingEnabled = true;
+    const [g, size] = fit(cvs.current), half = sheet.mini, k = size / (half * 2), [cx, cy] = sheet.point(companionFocus.x, companionFocus.z), bg = image(sheet.art);
+    g.fillStyle = '#1b2650'; g.fillRect(0, 0, size, size);
     // a folha inteira deslocada: o que cai fora do círculo é cortado
-    g.drawImage(bg, size / 2 - (cx + sheet.half) * k, size / 2 - (cz + sheet.half) * k, SHEET_PX / m * k, SHEET_PX / m * k);
-    const r = Math.max(6, size * 0.056);
+    if (bg) { g.imageSmoothingQuality = 'high'; g.drawImage(bg, size / 2 - cx * k, size / 2 - cy * k, ART_W * k, ART_H * k); }
+    if (sheet.fallen) { g.fillStyle = '#2a0f3a99'; g.fillRect(0, 0, size, size); }
+    const r = Math.max(7, size * 0.062);
     for (const p of sheet.places) {
       if (p.kind === 'area' || p.id === pinId) continue;
-      const at = onDial(p.x - cx, p.z - cz, half, size, r + 2);
+      const [x, y] = sheet.point(p.x, p.z), at = onDial(x - cx, y - cy, half, size, r + 2);
       if (!at.off) badge(g, p, at.x, at.y, r);
     }
-    me(g, size / 2, size / 2, Math.max(5, size * 0.042));
+    g.save(); g.translate(size / 2, size / 2); g.rotate((turn() * Math.PI) / 180); g.scale(size / 210, size / 210);
+    const a = new Path2D(ARROW); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(a); g.fillStyle = '#ff4d78'; g.fill(a); g.restore();
     if (pin) {
-      const at = onDial(pin.x - cx, pin.z - cz, half, size, r + 8);
+      const [x, y] = sheet.point(pin.x, pin.z), at = onDial(x - cx, y - cy, half, size, r + 8);
       badge(g, pin, at.x, at.y, r * 1.15);
       if (at.off) { g.save(); g.translate(at.x + Math.cos(at.angle) * (r + 5), at.y + Math.sin(at.angle) * (r + 5)); g.rotate(at.angle); g.beginPath(); g.moveTo(5, 0); g.lineTo(-3, 5); g.lineTo(-3, -5); g.closePath(); g.fillStyle = '#ffe08a'; g.strokeStyle = '#0b1330'; g.lineWidth = 2; g.stroke(); g.fill(); g.restore(); }
     }
-  }, 20, true);
+  }, 20);
 
   return (
     <>
-      <button className="world-map" onClick={() => setOpen(true)} aria-label={`Abrir o mapa: ${sheet.title}${pin && far !== null ? `. Destino: ${pin.name}, ${far} metros` : ''}`} title={(pin ? `Destino: ${pin.name} · ` : '') + 'Abrir o mapa (M)'}>
+      <button className="world-map" onClick={() => useMap.setState({ open: true })} aria-label={`Abrir o mapa: ${sheet.title}${pin && far !== null ? `. Destino: ${pin.name}, ${far} metros` : ''}`} title={(pin ? `Destino: ${pin.name} · ` : '') + 'Abrir o mapa (M)'}>
         <span className="compass-n" aria-hidden="true"><b>N</b></span><span className="compass-s" aria-hidden="true"><b>S</b></span><span className="compass-e" aria-hidden="true"><b>L</b></span><span className="compass-w" aria-hidden="true"><b>O</b></span>
         <canvas ref={cvs} />
         {/* a etiqueta sai da frente da seta do destino */}
         <span className={'map-count' + (pin && pin.z > companionFocus.z ? ' up' : '')}>{pin && far !== null ? `${far} m` : 'Mapa'}</span>
       </button>
-      {open && <BigMap sheet={sheet} pinId={pinId} onClose={() => setOpen(false)} />}
+      {open && <MapWindow here={sheet.key} sheets={sheets} side={side} clock={clock} />}
     </>
   );
 }
 
-function BigMap({ sheet, pinId, onClose }: { sheet: MapSheet; pinId?: string; onClose: () => void }) {
-  const cvs = useRef<HTMLCanvasElement>(null), close = useRef<HTMLButtonElement>(null);
+const TAB: Record<MapKey, { label: string; icon: MapPlace['icon'] }> = { cidade: { label: 'Áster', icon: 'portao' }, world: { label: 'Companion World', icon: 'estrela' }, arredores: { label: 'Arredores de Áster', icon: 'anel' } };
+
+function MapWindow({ here, sheets, side, clock }: { here: MapKey; sheets: MapSheet[]; side: ReactNode; clock: ReactNode }) {
+  const [key, setKey] = useState(here);
+  const sheet = sheets.find((s) => s.key === key)!, isHere = key === here;
+  const pinId = useMap((s) => s.pins[key]);
   const [over, setOver] = useState<string | null>(null);
   const [, tick] = useState(0);
-  useEffect(() => { close.current?.focus(); const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
+  const box = useRef<HTMLDivElement>(null), folha = useRef<HTMLDivElement>(null), arrow = useRef<SVGGElement>(null), line = useRef<SVGLineElement>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => { const back = document.activeElement as HTMLElement | null; box.current?.focus(); const t = setInterval(() => tick((x) => x + 1), 1000); return () => { clearInterval(t); back?.focus?.(); }; }, []);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); } };
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
     window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true);
-  }, [onClose]);
-  const spots = useMemo(() => sheet.places.filter((p) => p.kind !== 'area'), [sheet]);
-  const named = spots.filter((p) => !p.hidden).map((p) => ({ p, d: distance(p) }))
-    .sort((a, b) => (sheet.key === 'cidade' ? 0 : Number(b.p.kind === 'passagem') - Number(a.p.kind === 'passagem')) || a.d - b.d);
-  const hidden = spots.length - named.length;
+  }, []);
+  useLayoutEffect(() => { const el = folha.current!, ro = new ResizeObserver(() => setW(el.clientWidth)); setW(el.clientWidth); ro.observe(el); return () => ro.disconnect(); }, []);
+
+  const spots = useMemo(() => sheet.places.map((p) => { const [u, v] = sheet.point(p.x, p.z); return { p, u, v }; }), [sheet]);
+  const named = spots.filter(({ p }) => p.kind !== 'area' && !p.hidden).map(({ p }) => ({ p, d: distance(p) }))
+    .sort((a, b) => (key === 'world' ? Number(b.p.kind === 'passagem') - Number(a.p.kind === 'passagem') : 0) || (isHere ? a.d - b.d : 0));
+  const hidden = spots.filter(({ p }) => p.hidden).length;
+  // nomes que não cabem sem encostar em outro ficam só com o ícone (aparecem ao passar o mouse, e a lista tem todos)
+  const shown = useMemo(() => {
+    const k = w / ART_W, fs = Math.max(11, Math.min(15, w * 0.0185));
+    return fitLabels(spots.filter(({ p }) => !p.hidden).sort((a, b) => Number(b.p.kind === 'passagem') - Number(a.p.kind === 'passagem'))
+      .map(({ p, u, v }) => ({ id: p.id, x: u * k, y: v * k, w: p.name.length * fs * 0.46 + fs * 1.8, must: p.kind !== 'lugar' })), fs * 1.75, fs);
+  }, [spots, w]);
+  const pin = spots.find(({ p }) => p.id === pinId);
 
   useDraw(() => {
-    if (!cvs.current?.clientWidth) return;
-    const [g, size] = fit(cvs.current), k = size / (sheet.half * 2), P = (p: { x: number; z: number }) => [size / 2 + p.x * k, size / 2 + p.z * k];
-    g.imageSmoothingEnabled = true; g.drawImage(paper(sheet), 0, 0, size, size);
-    const r = Math.max(8, Math.min(13, size * 0.022)), here: [number, number] = [size / 2 + companionFocus.x * k, size / 2 + companionFocus.z * k];
-    const pin = spots.find((p) => p.id === pinId);
-    if (pin) { const [x, y] = P(pin); g.setLineDash([6, 6]); g.lineWidth = 2.5; g.strokeStyle = '#fff3c4'; g.beginPath(); g.moveTo(...here); g.lineTo(x, y); g.stroke(); g.setLineDash([]); }
-    // nomes que não cabem sem encostar em outro ficam de fora (a lista ao lado tem todos)
-    const boxes: number[][] = [], fs = Math.max(11, Math.min(15, size * 0.026));
-    const label = (s: string, x: number, y: number, force: boolean, color?: string) => {
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      const w = g.measureText(s).width / 2 + 3; x = Math.min(size - w - 2, Math.max(w + 2, x));
-      const b = [x - w, y - fs * 0.6, x + w, y + fs * 0.6];
-      if (!force && boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return;
-      boxes.push(b); text(g, s, x, y, color);
-    };
-    for (const p of spots) { const [x, y] = P(p); badge(g, p, x, y, p.id === over || p.id === pinId ? r * 1.25 : r); if (!p.hidden) boxes.push([x - r, y - r, x + r, y + r]); }
-    g.font = `700 ${fs}px ${FONT}`;
-    for (const p of [...spots].sort((a, b) => Number(b.id === over || b.id === pinId) - Number(a.id === over || a.id === pinId) || Number(b.kind === 'passagem') - Number(a.kind === 'passagem'))) {
-      const strong = p.id === over || p.id === pinId;
-      if (p.hidden && !strong) continue;
-      const [x, y] = P(p); label(p.name, x, y > size - r - fs * 1.5 ? y - r - fs * 0.75 : y + r + fs * 0.75, strong || p.kind === 'passagem');
-    }
-    g.font = `italic 600 ${fs}px ${FONT}`;
-    for (const p of sheet.places) if (p.kind === 'area') { const [x, y] = P(p); label(p.name, x, y, false, '#ffe9b8'); }
-    me(g, here[0], here[1], r * 0.85);
-  }, 12);
+    if (!isHere) return;
+    const [x, y] = sheet.point(companionFocus.x, companionFocus.z);
+    arrow.current?.setAttribute('transform', `translate(${x} ${y}) rotate(${turn()}) scale(${Math.max(1.3, 780 / Math.max(1, w) * 1.25)})`);
+    line.current?.setAttribute('x1', String(x)); line.current?.setAttribute('y1', String(y));
+  }, 15);
 
-  const nearest = (e: React.PointerEvent | React.MouseEvent) => {
-    const b = e.currentTarget.getBoundingClientRect(), k = b.width / (sheet.half * 2), x = (e.clientX - b.left - b.width / 2) / k, z = (e.clientY - b.top - b.height / 2) / k;
-    const best = spots.map((p) => ({ p, d: Math.hypot(p.x - x, p.z - z) * k })).sort((a, b2) => a.d - b2.d)[0];
-    return best && best.d < 22 ? best.p : null;
-  };
-  const toggle = (p: MapPlace) => setPin(sheet.key, p.id === pinId ? null : p.id);
+  const toggle = (p: MapPlace) => setPin(key, p.id === pinId ? null : p.id);
   return (
-    <div className="map-back" onClick={onClose}>
-      <div className="map-sheet deco" role="dialog" aria-modal="true" aria-label={'Mapa: ' + sheet.title} onClick={(e) => e.stopPropagation()}>
-        <header><h2>{sheet.title}</h2><button ref={close} type="button" className="map-close" onClick={onClose} aria-label="Fechar o mapa">×</button></header>
-        <canvas ref={cvs} role="img" aria-label={`Mapa de ${sheet.title}. Os lugares estão na lista.`} style={{ cursor: over ? 'pointer' : undefined }}
-          onPointerMove={(e) => setOver(nearest(e)?.id ?? null)} onPointerLeave={() => setOver(null)} onClick={(e) => { const p = nearest(e); if (p) toggle(p); }} />
-        <section>
-          <p className="map-help"><i aria-hidden="true">➤</i> é você. Toque num lugar para marcar o destino.</p>
-          <ul>
+    <div className="map-back" onClick={close}>
+      <div className="map-book" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={'Mapa: ' + sheet.title} onClick={(e) => e.stopPropagation()}>
+        <nav className="map-tabs" aria-label="Mapas">
+          {sheets.map((s) => (
+            <button key={s.key} type="button" className={s.key === key ? 'on' : ''} aria-pressed={s.key === key} onClick={() => { setKey(s.key); setOver(null); }}>
+              <PlaceIcon icon={TAB[s.key].icon} /><span>{TAB[s.key].label}</span>{s.key === here && <i title="Você está aqui" aria-label="você está aqui" />}
+            </button>
+          ))}
+          <div className="map-clock">{clock}</div>
+          <button type="button" className="map-close" onClick={close} aria-label="Fechar o mapa"><svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
+        </nav>
+
+        <aside className="map-pane map-me"><Corners />{side}<Skyline /></aside>
+
+        <div className={'map-pane map-frame' + (sheet.fallen ? ' fallen' : '')}>
+          <div className="map-folha" ref={folha}>
+            <img src={sheet.art} width={ART_W} height={ART_H} alt="" draggable={false} />
+            <svg viewBox={`0 0 ${ART_W} ${ART_H}`} aria-hidden="true">
+              {isHere && pin && <line ref={line} x2={pin.u} y2={pin.v} className="map-route" />}
+            </svg>
+            {spots.map(({ p, u, v }) => {
+              const style = { left: (u / ART_W) * 100 + '%', top: (v / ART_H) * 100 + '%' };
+              if (p.hidden) return <i key={p.id} className="map-unknown" style={style} title={p.name} />;
+              if (p.kind === 'area') return <span key={p.id} className={'map-tag area' + (shown.has(p.id) || over === p.id ? '' : ' bare')} style={style} aria-hidden="true"><b><span>{p.name}</span></b></span>;
+              return (
+                <button key={p.id} type="button" className={'map-tag' + (p.kind === 'passagem' ? ' gate' : '') + (p.id === pinId ? ' on' : '') + (p.id === over ? ' over' : '') + (shown.has(p.id) ? '' : ' bare')} style={style} aria-label={p.name} aria-pressed={p.id === pinId}
+                  onClick={() => toggle(p)} onPointerEnter={() => setOver(p.id)} onPointerLeave={() => setOver(null)}>
+                  <span className="map-ico" style={{ color: p.color }}><PlaceIcon icon={p.icon} /></span><b><span>{p.name}</span></b>
+                </button>
+              );
+            })}
+            {isHere && <svg className="map-you" viewBox={`0 0 ${ART_W} ${ART_H}`} aria-hidden="true"><g ref={arrow}><path d={ARROW} /></g></svg>}
+          </div>
+          <header className="map-title"><Star /><div><h2>{sheet.title}</h2><p>{sheet.subtitle}</p></div></header>
+          <Star className="map-rose" letters />
+          <Corners />
+        </div>
+
+        <section className="map-pane map-list" aria-label={sheet.list}>
+          <Corners />
+          <h3><Star />{sheet.list}</h3>
+          <ul tabIndex={-1}>
             {named.map(({ p, d }) => (
               <li key={p.id}>
-                <button type="button" className={p.id === pinId ? 'on' : ''} aria-pressed={p.id === pinId} onClick={() => toggle(p)} onPointerEnter={() => setOver(p.id)} onPointerLeave={() => setOver(null)}>
-                  <span className="map-ico" style={{ color: p.color, borderColor: p.color }} aria-hidden="true">{p.icon}</span>
+                <button type="button" className={(p.id === pinId ? 'on' : '') + (p.id === over ? ' over' : '')} aria-pressed={p.id === pinId} onClick={() => toggle(p)} onPointerEnter={() => setOver(p.id)} onPointerLeave={() => setOver(null)}>
+                  <span className="map-ico" style={{ color: p.color }}><PlaceIcon icon={p.icon} /></span>
                   <span><b>{p.name}</b>{p.note && <small>{p.note}</small>}</span>
-                  <em>{Math.round(d)} m<small>{d < 5 ? 'aqui' : directionOf(p.x - companionFocus.x, p.z - companionFocus.z)}</small></em>
+                  {isHere && <em>{Math.round(d)} m<small>{d < 5 ? 'aqui' : directionOf(p.x - companionFocus.x, p.z - companionFocus.z)}</small></em>}
                 </button>
               </li>
             ))}
+            {spots.filter(({ p }) => p.kind === 'area').map(({ p }) => (
+              <li key={p.id} className="area" onPointerEnter={() => setOver(p.id)} onPointerLeave={() => setOver(null)}>
+                <span className="map-ico" style={{ color: p.color }}><PlaceIcon icon={p.icon} /></span><span><b>{p.name}</b><small>{p.note}</small></span>
+              </li>
+            ))}
           </ul>
-          {hidden > 0 && <p className="map-help">{hidden} lugares ainda não descobertos: chegue perto da pedra-guia para saber o nome.</p>}
+          <p>{hidden > 0 ? `Faltam ${hidden} lugares: chegue perto da pedra-guia para descobrir o nome.` : 'Toque num lugar para marcar o destino.'}</p>
         </section>
       </div>
     </div>
