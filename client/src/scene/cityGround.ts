@@ -1,12 +1,13 @@
 /**
- * Chão de Áster: calçada em volta dos prédios, terra batida nas ruas, terra com capim entre elas e lajes em anel na
- * Praça do Cristal. As cores saem do que o ADM escolheu no Estúdio da Cidade (`layout.ground`); aqui só entram o
+ * Chão de Áster: ruas calçadas (traçado em `cityStreets.ts`), calçada em volta dos prédios, terra com capim entre elas e
+ * lajes em anel na Praça do Cristal. As cores saem do que o ADM escolheu no Estúdio da Cidade (`layout.ground`); aqui só entram o
  * desenho das pedras e as misturas.
  *
  * Custo: UMA textura de 512×512 feita uma vez (quatro desenhos em tons de cinza, um por canal) e o mapa de contato
  * (`groundContact.ts`), também feito uma vez quando os prédios carregam. Nada é recalculado a cada quadro.
  */
 import * as THREE from 'three';
+import { AVENUE_END, AVENUE_HW, LANE_END_N, LANE_END_S, LANE_HW, RING_ROAD } from './cityStreets';
 
 /** a textura se repete a cada tantos metros */
 export const CITY_DETAIL_PERIOD = 6;
@@ -81,7 +82,8 @@ function detailTexture() {
   return cached;
 }
 
-const GRASS = new THREE.Color('#7d9a58');
+const GRASS = new THREE.Color('#7d9a58'), ROAD = new THREE.Color('#c9b692');
+const f = (v: number) => v.toFixed(3);
 
 /** Material do chão. `contact`: mapa de contato (R sombra, G perto de prédio, B rua), cobrindo `span` metros. */
 export function cityGroundMaterial(ground: { color: string; plaza: string }, contact: THREE.Texture, span: number): THREE.MeshLambertMaterial {
@@ -92,15 +94,23 @@ export function cityGroundMaterial(ground: { color: string; plaza: string }, con
     Object.assign(sh.uniforms, {
       tDetail: { value: tex }, tContact: { value: contact }, uMean: { value: mean }, uSpan: { value: span },
       // a terra leva um pouco da cor da praça: o chão liso de antes já misturava as duas até a beira da cidade
-      cBase: { value: earth }, cPlaza: { value: plaza }, cPave: { value: base.clone().lerp(plaza, 0.8) }, cGrass: { value: earth.clone().lerp(GRASS, 0.65) },
+      cBase: { value: earth }, cPlaza: { value: plaza }, cPave: { value: base.clone().lerp(plaza, 0.8) }, cGrass: { value: earth.clone().lerp(GRASS, 0.65) }, cRoad: { value: ROAD },
     });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCity;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCity = (modelMatrix * vec4(position, 1.0)).xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vCity;
 uniform sampler2D tDetail, tContact;
-uniform vec3 uMean, cBase, cPlaza, cPave, cGrass;
+uniform vec3 uMean, cBase, cPlaza, cPave, cGrass, cRoad;
 uniform float uSpan;
+// distância até a rua mais perto (a mesma conta de streetDistance)
+float cityStreet(vec2 p) {
+  float r = length(p); vec2 q = abs(p);
+  float ring = max(${f(RING_ROAD[0])} - r, r - ${f(RING_ROAD[1])});
+  float along = max(q.x, q.y), avenue = max(min(q.x, q.y) - ${f(AVENUE_HW)}, max(${f(RING_ROAD[0])} - along, along - ${f(AVENUE_END)}));
+  float run = (q.x + q.y) * 0.70711, lane = max(abs(q.x - q.y) * 0.70711 - ${f(LANE_HW)}, max(${f(RING_ROAD[0])} - run, run - (p.y < 0.0 ? ${f(LANE_END_N)} : ${f(LANE_END_S)})));
+  return min(ring, min(avenue, lane));
+}
 float cityHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `
 {
@@ -108,15 +118,18 @@ float cityHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758
   float big = texture2D(tDetail, vCity / 47.0).a, mid = texture2D(tDetail, vCity / 13.0).a;
   vec2 cuv = vec2(vCity.x, -vCity.y) / uSpan + 0.5;
   vec3 k = texture2D(tContact, cuv).rgb;
-  float r = length(vCity);
+  float r = length(vCity), street = cityStreet(vCity);
   // terra; capim em manchas, longe das ruas e dos prédios
   vec3 col = cBase * (d.g / uMean.y) * (0.9 + big * 0.2);
-  float grass = smoothstep(0.47, 0.6, big * 0.65 + mid * 0.35 + (d.b - 0.7) * 0.25) * (1.0 - smoothstep(0.1, 0.5, k.b));
+  float grass = smoothstep(0.47, 0.6, big * 0.65 + mid * 0.35 + (d.b - 0.7) * 0.25) * (1.0 - smoothstep(0.1, 0.5, k.b)) * smoothstep(0.2, 1.4, street);
   col = mix(col, cGrass * (d.b / uMean.z), grass * 0.8);
   // calçada em volta dos prédios, com a beirada comida
   float pave = smoothstep(0.2, 0.34, k.g + (mid - 0.5) * 0.3);
   vec3 stone = (d.r / uMean.x) * mix(vec3(1.0), vec3(1.04, 1.0, 0.94), big);
   col = mix(col, cPave * stone, pave);
+  // rua calçada
+  float aa = max(fwidth(street), 0.02);
+  col = mix(col, cRoad * d.r, 1.0 - smoothstep(-aa, aa, street));
   // praça: lajes em anéis em volta do cristal
   float inPlaza = 1.0 - smoothstep(0.0, 0.25, r - ${PLAZA_R.toFixed(1)});
   if (inPlaza > 0.0) {
@@ -138,6 +151,6 @@ float cityHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758
   diffuseColor.rgb *= col;
 }`);
   };
-  mat.customProgramCacheKey = () => 'chao-aster-1';
+  mat.customProgramCacheKey = () => 'chao-aster-2';
   return mat;
 }

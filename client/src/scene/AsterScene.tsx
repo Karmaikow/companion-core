@@ -27,6 +27,8 @@ import { CombatFx } from './Combat';
 import { RemoteCompanions } from './RemoteCompanions';
 import { WeatherFx } from './Weather';
 import { addCameraSolid } from './cameraSolids';
+import { CityDecor, CityHouses } from './CityDecor';
+import { isHouse, isStreetTile, planCity, towerApproach, TOWER_TALK_R } from './cityPlan';
 import { cityGroundMaterial } from './cityGround';
 import { CONTACT_SPAN, addGroundContact, bakeGroundContact, contactTarget, hasGroundContact, onGroundContact } from './groundContact';
 import { AssetBoundary, CameraRig, ClickMarker, Sky, WindClock } from './Biome';
@@ -315,7 +317,9 @@ function CityFromOutside({ layout, state, high, labels = true }: { layout: CityL
   useColliders('aster-moat', useMemo(() => moatColliders(MOAT_OUT[1] + 0.8, 'fora', Infinity), []));
   useBridgeDecks(layout.wall.bridgeDeck, 'fora');
   // a cidade montada no Estúdio aparece de fora também: muralha por trechos e, se já houver, os prédios
-  const pieces = useMemo(() => layout.pieces.filter((p) => visibleIn(p.show, state)), [layout, state]);
+  // (casas numa leva só; as pedrinhas de rua não se veem de fora)
+  const plan = useMemo(() => planCity(layout, state), [layout, state]);
+  const pieces = useMemo(() => layout.pieces.filter((p) => visibleIn(p.show, state) && !isHouse(p) && !isStreetTile(p)), [layout, state]);
   const hasWall = pieces.some((p) => p.wall), hasBuildings = pieces.some((p) => !p.wall), hasBridge = pieces.some((p) => p.wall === 'ponte');
   const crystals = useMemo(() => layout.markers.filter((m) => m.kind === 'cristal' && visibleIn(m.show, state)), [layout, state]);
   return (
@@ -326,6 +330,7 @@ function CityFromOutside({ layout, state, high, labels = true }: { layout: CityL
           <ProceduralCity dead={dead} high={high} walls={!hasWall} inner={!hasBuildings} />
           {hasBuildings ? crystals.map((m) => <MarkerView key={m.id} m={m} dead={dead} labels={false} />) : <ApexCrystal y={46} size={1.4} dead={dead} />}
           {pieces.map((p) => <AssetBoundary key={p.id}><Suspense fallback={null}><Piece p={p} /></Suspense></AssetBoundary>)}
+          {hasBuildings && <AssetBoundary><Suspense fallback={null}><CityHouses houses={plan.houses} dead={dead} /></Suspense></AssetBoundary>}
         </>}
       <WaterRing r0={MOAT_OUT[0] - 1.5} r1={MOAT_OUT[1] + 1.5} color={layout.ground.water} />
       {!hasBridge && <PlaceholderBridges deck={layout.wall.bridgeDeck} side="fora" />}
@@ -619,8 +624,12 @@ export function Piece({ p, onPick, walkable = false }: { p: CityPiece; onPick?: 
 }
 
 /** Loja pedida pelo clique (prédio ou placa): o Companion anda até a porta (o marcador) e o modal abre na chegada. */
-const shopWalk = { id: '', move: 0 };
-function goShop(m: CityMarker) { requestMove(new THREE.Vector3(m.x, 0, m.z)); shopWalk.id = m.id; shopWalk.move = moveRequest.id; }
+const shopWalk = { id: '', move: 0, x: 0, z: 0 };
+function goShop(m: CityMarker) {
+  // a Torre tem o espelho d'água em volta: fala-se com ela da beira, no lado de quem chega
+  const at = m.kind === 'cristal' ? towerApproach(companionFocus.x, companionFocus.z) : m;
+  requestMove(new THREE.Vector3(at.x, 0, at.z)); shopWalk.x = at.x; shopWalk.z = at.z; shopWalk.id = m.id; shopWalk.move = moveRequest.id;
+}
 /** Distância da porta (marcador) até onde um prédio conta como daquela loja. */
 const SHOP_PICK_R = 14;
 /** Marcadores que abrem um painel na chegada (lojas, escolas, a Casa dos Ecos e a Torre Central). */
@@ -646,7 +655,9 @@ export function MarkerView({ m, dead, labels = true, sign = true, onPick }: { m:
 
 function CityInside({ layout, state }: { layout: CityLayout; state: CityState }) {
   const dead = state === 'destruida';
-  const pieces = useMemo(() => layout.pieces.filter((p) => visibleIn(p.show, state)), [layout, state]);
+  const pieces = useMemo(() => layout.pieces.filter((p) => visibleIn(p.show, state) && !isHouse(p) && !isStreetTile(p)), [layout, state]);
+  const plan = useMemo(() => planCity(layout, state), [layout, state]);
+  const walk = useMemo(walkHandlers, []);
   const markers = useMemo(() => layout.markers.filter((m) => visibleIn(m.show, state)), [layout, state]);
   // prédios colidem pela malha (Piece); o círculo fica para o resto (árvores, estátuas)
   const solid = useMemo(() => pieces.filter((p) => p.solid > 0 && !meshSolid(p)).map((p) => ({ x: p.x, z: p.z, r: p.solid })), [pieces]);
@@ -656,6 +667,7 @@ function CityInside({ layout, state }: { layout: CityLayout; state: CityState })
   useBridgeDecks(layout.wall.bridgeDeck, 'dentro');
   // prédio de loja/escola = peça (fora da muralha) perto de um marcador "loja" ou "escola": o clique leva até a porta
   const shops = useMemo(() => markers.filter(opens), [markers]);
+  const crystal = shops.find((m) => m.kind === 'cristal');
   const shopOf = (p: CityPiece) => {
     if (p.wall || !shops.length) return undefined;
     const near = shops.map((m) => ({ m, d: Math.hypot(m.x - p.x, m.z - p.z) })).sort((a, b) => a.d - b.d)[0];
@@ -669,7 +681,11 @@ function CityInside({ layout, state }: { layout: CityLayout; state: CityState })
       {!pieces.some((p) => p.wall === 'ponte') && <PlaceholderBridges deck={layout.wall.bridgeDeck} side="dentro" />}
       {!pieces.some((p) => p.wall) && <InnerWall layout={layout} dead={dead} />}
       {pieces.map((p) => <AssetBoundary key={p.id}><Suspense fallback={null}><Piece p={p} onPick={shopOf(p)} walkable /></Suspense></AssetBoundary>)}
-      {markers.map((m) => { const b = hasBuilding(m); return <MarkerView key={m.id} m={m} dead={dead} sign={!b} onPick={opens(m) && !b ? () => goShop(m) : undefined} />; })}
+      <AssetBoundary><Suspense fallback={null}><CityHouses houses={plan.houses} dead={dead} walkable handlers={walk} /></Suspense></AssetBoundary>
+      <AssetBoundary><Suspense fallback={null}><CityDecor plan={plan} dead={dead} /></Suspense></AssetBoundary>
+      {/* o pé da Torre também é a Torre: clicar nele fala com ela (cilindro que não é desenhado) */}
+      {crystal && <mesh visible={false} position={[0, 1.7, -0.5]} {...pickHandlers(() => goShop(crystal))}><cylinderGeometry args={[4.7, 4.7, 3.4, 12]} /></mesh>}
+      {markers.map((m) => { const b = hasBuilding(m); return <MarkerView key={m.id} m={m} dead={dead} sign={!b && !(m.kind === 'bar' && plan.bar) && !(m.kind === 'hotel' && plan.hotel)} onPick={opens(m) && !b ? () => goShop(m) : undefined} />; })}
     </group>
   );
 }
@@ -701,7 +717,7 @@ function AsterLogic({ map, layout, state, onTravel, onPlace }: { map: AsterMap; 
     if (shopWalk.id) {
       const m = map === 'cidade' ? P.layout.markers.find((x) => x.id === shopWalk.id) : undefined;
       if (!m || moveRequest.id !== shopWalk.move) shopWalk.id = '';
-      else if (Math.hypot(f.x - m.x, f.z - m.z) < 3) { shopWalk.id = ''; if (m.kind === 'escola') openSchool(m.name, m.school ?? 'forja'); else if (m.kind === 'ecos') openEcosHouse(m.name); else if (m.kind === 'cristal') openTower(); else openShop(m.name, m.shop ?? 'pocoes'); }
+      else if (m.kind === 'cristal' ? Math.hypot(f.x, f.z) < TOWER_TALK_R : Math.hypot(f.x - shopWalk.x, f.z - shopWalk.z) < 3) { shopWalk.id = ''; if (m.kind === 'escola') openSchool(m.name, m.school ?? 'forja'); else if (m.kind === 'ecos') openEcosHouse(m.name); else if (m.kind === 'cristal') openTower(); else openShop(m.name, m.shop ?? 'pocoes'); }
     }
   });
   return null;

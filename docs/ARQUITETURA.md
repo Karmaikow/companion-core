@@ -423,6 +423,23 @@ Os efeitos deixaram de ser pontos com textura e passaram a usar um motor própri
 - No dev, `window.__cam()` mostra giro, inclinação e se algo tapa a visão.
 - `scene/targets.ts` guarda os alvos fora do `Combat.tsx`, para a interface ler sem carregar o 3D.
 
+## Estruturas de Áster (2027-01-01)
+A cidade por dentro = o que o ADM pôs no Estúdio + o que o código monta em volta.
+- **Plano** (`scene/cityPlan.ts`, `planCity`): decide onde vai cada enfeite, sem 3D. Nada nasce em cima de rua, porta, prédio ou fosso:
+  se o ADM mudar um prédio de lugar, o enfeite que atrapalharia some. Testes em `cityPlan.test.ts`.
+- **Ruas** (`scene/cityStreets.ts`): anel, quatro avenidas e diagonais. Quem desenha é o próprio chão (`cityGround.ts`); as peças
+  `rua-*` do Estúdio não aparecem mais no jogo.
+- **Casas** (`CityHouses`): toda peça com o modelo `casa_padrao.glb` continua onde o ADM pôs, mas é desenhada numa leva só, com a cor do
+  telhado por cópia, e só as que a câmera vê. Colisão, câmera e sombra de contato seguem a malha, como nos prédios.
+- **Enfeites** (`CityDecor`): uma malha fosca e uma que brilha, com a cor no vértice. Obstáculos finos são círculos (`decorColliders`); o pé da
+  Torre, o Bar e o Hotel são medidos na malha. A câmera desvia dos toldos.
+- **Bar e Hotel**: montados com o modelo da casa. **Para trocar por um modelo próprio, basta pôr a peça no lugar** (até 9 m de `BAR_BUILDING` ou
+  `HOTEL_BUILDING`, em `shared/rules/aster.ts`): o montado some sozinho. Marcador esquecido no centro vai para a porta.
+- **Torre Central**: o pé também é clicável, e o painel abre ao entrar na praça (o espelho d'água fica em volta dela).
+- **Destruída**: sem feira, estandartes e flores; cristais apagados, arcos partidos, árvores secas e telhados de fuligem.
+- **Peso** (mesma câmera, antes → depois): câmera do jogo 352 → 140 desenhos, 7,6 → 7,1 ms; avenida inteira 1.021 → 167, 11,4 → 10,5 ms;
+  cidade vista do alto 1.601 → 181, 12,4 → 12,9 ms. Triângulos sobem de 9 a 19%.
+
 ## Animações por papel, campo de treino e iluminação (v1.24)
 
 - **O Administrador → Animações** (`ui/AnimStudio.tsx`): para cada Companion com modelo, a lista de papéis

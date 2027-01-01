@@ -21,11 +21,11 @@ describe('mapas', () => {
   });
   it('cidade: respeita o estado e deixa de fora marcador esquecido no centro', () => {
     const l = sanitizeCityLayout({ ...DEFAULT_CITY_LAYOUT, markers: [...DEFAULT_CITY_LAYOUT.markers,
-      { id: 'bar', kind: 'bar', name: 'Bar', x: 0, z: 0, rot: 0, show: 'ambos' },
+      { id: 'guilda', kind: 'guilda', name: 'Guilda', x: 0, z: 0, rot: 0, show: 'ambos' },
       { id: 'loja', kind: 'loja', name: 'Loja de Poções', x: -24, z: -20, rot: 0, show: 'normal', shop: 'pocoes' }] });
     const names = (s: 'normal' | 'destruida') => cityPlaces(l, s).map((p) => p.name);
-    expect(names('normal')).toEqual(expect.arrayContaining(['Torre Central', 'Loja de Poções', 'Casa dos Ecos', 'Portão Sul']));
-    expect(names('normal')).not.toContain('Bar');
+    expect(names('normal')).toEqual(expect.arrayContaining(['Torre Central', 'Loja de Poções', 'Casa dos Ecos', 'Portão Sul', 'Bar', 'Hotel']));
+    expect(names('normal')).not.toContain('Guilda');
     expect(names('destruida')).not.toContain('Loja de Poções');
     expect(cityPlaces(l, 'normal').find((p) => p.name === 'Loja de Poções')).toMatchObject({ icon: 'frasco' });
   });
