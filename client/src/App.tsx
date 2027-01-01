@@ -43,6 +43,7 @@ import { BarPanel } from './ui/BarPanel';
 import { SchoolPanel } from './ui/SchoolPanel';
 import { EcosHouse } from './ui/EcosHouse';
 import { TowerPanel } from './ui/TowerPanel';
+import { NpcTalk } from './ui/NpcTalk';
 import { useChests } from './chests/chestStore';
 import { pollWhenVisible } from './net/pollWhenVisible';
 import { useGod } from './ui/godMode';
@@ -470,7 +471,7 @@ export function App() {
         <SafeStage>
         <Suspense fallback={null}>
           {inAster && model ? (
-            <AsterScene key={place + travelKey} map={place as 'arredores' | 'cidade'} layout={cityLayout} state={cityState} arrive={arrive} model={model} appendages={appendages} speed={built.moveSpeed} gear={gear} weather={weather} speech={bubble} burstKey={burst} quality={quality()} onTravel={asterTravel} onPlace={setAsterPlace} />
+            <AsterScene key={place + travelKey} map={place as 'arredores' | 'cidade'} layout={cityLayout} state={cityState} arrive={arrive} model={model} appendages={appendages} speed={built.moveSpeed} gear={gear} weather={weather} weatherCfg={weatherCfg} speech={bubble} burstKey={burst} quality={quality()} onTravel={asterTravel} onPlace={setAsterPlace} />
           ) : place === 'world' && model ? (
             <WorldScene key={'w' + travelKey} start={worldStart} onAster={goAster} world={companionWorld} creatures={creatures} model={model} appendages={appendages} speed={built.moveSpeed} gear={gear} weather={weather} weatherCfg={weatherCfg} speech={bubble} burstKey={burst} color={visual.color} quality={quality()} discovered={discovered} explore={explore || groupExplore} onRegion={enterRegion} onDiscover={discover} onHome={goHome} />
           ) : <Refuge color={visual.color} glow={visual.glow} element={d.element} energy={energy} pulseKey={pulse} burstKey={burst} features={passage && !features.window ? { ...features, window: true } : features} contract={c?.stage === 'awakened' ? c.identityContract : null} speech={bubble} model={model} seed={seed} biome={biome} quality={quality()} appendages={appendages} speed={built.moveSpeed} gear={gear} weather={weather} />}
@@ -564,6 +565,7 @@ export function App() {
           {place === 'cidade' && <SchoolPanel />}
           {place === 'cidade' && <EcosHouse />}
           {place === 'cidade' && <TowerPanel />}
+          {place !== 'refuge' && <NpcTalk />}
           {model && !hudEditing && <GodMode inWorld={place === 'world'} place={place} world={companionWorld} city={cityLayout} />}
           {model && <FaintCounter onReturn={place !== 'refuge' ? goHome : undefined} />}
           {model && <MainAction bow={bowEquipped} magic={!!gear.weapon && ITEM_TYPES[gear.weapon.type].weapon?.ranged === 'magic'} adaptive={touchLand} />}

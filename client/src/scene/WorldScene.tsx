@@ -21,6 +21,7 @@ import type { WeatherKind, WeatherConfig } from '@rules';
 import { CombatFx } from './Combat';
 import type { CompanionModelFiles } from '../backend/types';
 import { CompanionModel, type Roam } from './CompanionModel';
+import { NpcCrowd } from './Npcs';
 import { RemoteCompanions } from './RemoteCompanions';
 import { brain, notifyPlayer, primeBarks, sayMoment, type Place } from './brain';
 import { useGame } from '../store';
@@ -376,6 +377,7 @@ export function WorldScene(props: WorldSceneProps) {
       <WorldResources cw={cw} center={center} weather={props.weatherCfg} />
       <WorldChests cw={cw} />
       <RemoteCompanions world={shape} />
+      <NpcCrowd map={cw} world={shape} weather={props.weatherCfg} />
       <WorldCreatures cw={cw} creatures={props.creatures} center={center} night={daylight < 0.35} high={high} />
       <Suspense fallback={null}>
         <CompanionModel files={props.model} world={shape} burstKey={props.burstKey} speech={props.speech} onFail={props.onHome} roam={roam} appendages={props.appendages} speed={props.speed} gear={props.gear} />

@@ -1,5 +1,5 @@
 /**
- * Catálogos públicos do jogo (criaturas, itens, habilidades, biomas, cidade, config) servidos com cache na borda da Vercel.
+ * Catálogos públicos do jogo (criaturas, itens, habilidades, biomas, cidade, NPCs, config) servidos com cache na borda da Vercel.
  *
  * Antes, cada jogador abrindo o jogo fazia essas leituras direto no Supabase. Agora a primeira leitura a cada ~5 min
  * vai ao Supabase e todos os demais recebem a cópia em cache (stale-while-revalidate). As edições do ADM aparecem
@@ -11,7 +11,7 @@
  * então a proteção é a lista fechada abaixo: só colunas públicas e só linhas publicadas. Sem a variável, cai na
  * chave publicável, como antes.
  *
- * GET /api/catalog?t=creatures|items|skills|biomes|city|config
+ * GET /api/catalog?t=creatures|items|skills|biomes|city|npcs|config
  */
 
 const URL_BASE = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL ?? 'https://rqdukyenuecrshzmofdo.supabase.co';
@@ -25,6 +25,7 @@ const QUERIES: Record<string, string> = {
   skills: 'skills?select=slug,name,data&status=eq.published',
   biomes: 'biomes?select=slug,name,description,palette,settings,assets,status&status=eq.published',
   city: 'city_layouts?select=data&slug=eq.aster&status=eq.published',
+  npcs: 'npcs?select=slug,name,data&status=eq.published',
   config: 'game_config?select=values&id=eq.1',
 };
 

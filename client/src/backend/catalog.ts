@@ -5,7 +5,7 @@
  */
 import { supabase } from './online';
 
-export type CatalogName = 'creatures' | 'items' | 'skills' | 'biomes' | 'city' | 'config';
+export type CatalogName = 'creatures' | 'items' | 'skills' | 'biomes' | 'city' | 'npcs' | 'config';
 
 const DIRECT: Record<CatalogName, () => PromiseLike<{ data: unknown; error: unknown }>> = {
   creatures: () => supabase().from('creatures').select('slug,name,data').eq('status', 'published'),
@@ -13,6 +13,7 @@ const DIRECT: Record<CatalogName, () => PromiseLike<{ data: unknown; error: unkn
   skills: () => supabase().from('skills').select('slug,name,data').eq('status', 'published'),
   biomes: () => supabase().from('biomes').select('slug,name,description,palette,settings,assets,status').eq('status', 'published'),
   city: () => supabase().from('city_layouts').select('data').eq('slug', 'aster').eq('status', 'published'),
+  npcs: () => supabase().from('npcs').select('slug,name,data').eq('status', 'published'),
   config: () => supabase().from('game_config').select('values').eq('id', 1),
 };
 

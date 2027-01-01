@@ -19,6 +19,17 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
   servidor confere a árvore publicada.
 - **Modelo sem rig**, como na Fábrica: esqueleto humano + pacote de animações, guardados em `world-assets/npcs/<slug>/`.
 
+## No jogo
+- Rotina em `shared/rules/npcLife.ts`: o tempo de cada NPC é cortado em trechos (ir até um ponto, fazer uma ação), e tudo
+  sai do nome dele e do relógio. Todos os jogadores veem o mesmo destino; o desvio de parede é de cada aparelho.
+- Cena em `client/src/scene/Npcs.tsx` (cidade, arredores e mundo). No mundo, X e Z contam da pedra-guia da região.
+  Sem modelo 3D, não aparece. Até 24 por vez, os mais perto; sombra de verdade a menos de 10 m, nome a menos de 9 m.
+- Corpo em `walkerBody.ts`, o mesmo dos outros jogadores; entram um por quadro para não travar.
+- Conversa em `client/src/ui/NpcTalk.tsx`: por enquanto só texto, com amizade zero. Resposta que abre missão avisa que
+  ela ainda não está aberta (etapa 4).
+- Medido com 20 cópias da Mayuna (18 mil triângulos) juntas na tela: o código não pesa (6,5 ms com e sem), a placa de
+  vídeo ganha ~4 a 8 ms por quadro; com 10, os 30 fps da prévia não mudam. Paradas raras de ~1 s com 20, causa não achada.
+
 ## Doutrina × jogo
 - Os três anéis já existem no mapa com os mesmos nomes: Campos Cinzentos, Trincheiras Rúnicas e Labirinto Prismático
   (`aster.ts`). Falta construir neles: postos de vigia, plataformas de artilharia, marcos rúnicos, quartéis.
@@ -41,8 +52,8 @@ Patentes: Recruta, Soldado, Cabo, Sargento, Tenente (propostas), Capitão, Coman
 
 ## Etapas
 - [x] 1. Regras, aba no Administrador, rig humano para NPC
-- [ ] 2. Tabela `npcs` no banco (`20270101150000_npcs.sql`, **ainda não aplicada**) e `npcs` no `/api/catalog`
-- [ ] 3. NPCs no jogo: aparecem, andam, falam no balão, conversam entre si; medir com 20 na cidade
+- [x] 2. Tabela `npcs` no banco (aplicada em 2027-01-01) e `npcs` no `/api/catalog`
+- [x] 3. NPCs no jogo: aparecem, andam, falam no balão, conversam entre si e abrem a conversa no clique
 - [ ] 4. Conversa no jogo, amizade e missões dadas por NPC (servidor: ação nova, teste primeiro)
 - [ ] 5. IA ajudando o ADM a escrever falas e conversas
 - [ ] 6. Batalha: as 8 funções, começando na guerra de treino

@@ -6,15 +6,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
-import { fitTextures, releaseClone } from './fitTextures';
+import { releaseClone } from './fitTextures';
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { parseAnimRef } from '@rules';
-import { STANDARD_SLOTS } from '../m2m/slots';
 import { remotePoses, usePresence, type RemoteInfo } from '../net/presence';
 import { useRemoteSpeech, useSocial } from '../net/social';
-import { facingYaw, restBox, sanitizeSkins } from './CompanionModel';
-import { loadCompanionBundle } from './companionGltf';
+import { loadWalkerBody, type WalkerBody } from './walkerBody';
 import { companionFocus, type WorldShape } from './world';
 
 /** Até onde desenhar (m) e quantos no máximo (os mais perto). */
@@ -36,11 +32,11 @@ export function RemoteCompanions({ world }: { world: WorldShape }) {
   return <>{others.filter((o) => near.includes(o.id)).map((o) => <Remote key={o.id} info={o} world={world} />)}</>;
 }
 
-interface Body { model: THREE.Object3D; mixer: THREE.AnimationMixer; actions: Map<string, THREE.AnimationAction>; walk: number; run: number }
+const KINDS = ['idle', 'walk', 'run', 'talk', 'sit'];
 
 function Remote({ info, world }: { info: RemoteInfo; world: WorldShape }) {
   const root = useRef<THREE.Group>(null), lie = useRef<THREE.Group>(null);
-  const [body, setBody] = useState<Body | null>(null);
+  const [body, setBody] = useState<WalkerBody | null>(null);
   const st = useRef({ x: NaN, z: NaN, yaw: 0, speed: 0, act: '' });
   const modelKey = info.model ? info.model.url.split('?')[0] + '|' + info.model.anims.map((a) => a.url.split('?')[0]).join(',') : '';
   const slotsKey = JSON.stringify(info.slots ?? {});
@@ -49,51 +45,11 @@ function Remote({ info, world }: { info: RemoteInfo; world: WorldShape }) {
     if (!m) { setBody(null); return; }
     let alive = true;
     (async () => {
-      const loaded = await loadCompanionBundle(m);
-      fitTextures(loaded.gltf.scene, 1024);
-      const model = cloneSkinned(loaded.gltf.scene);
-      sanitizeSkins(model);
-      model.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-      const box = restBox(model), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-      const scale = 1 / Math.max(0.05, size.y);
-      model.position.set(-c.x, -box.min.y, -c.z);
-      const orient = new THREE.Group(); orient.rotation.y = -facingYaw(model); orient.add(model);
-      const holder = new THREE.Group(); holder.scale.setScalar(scale); holder.add(orient);
-      const mixer = new THREE.AnimationMixer(model), actions = new Map<string, THREE.AnimationAction>();
-      const hasExternal = loaded.clips.some((x) => x.src !== 'corpo');
-      // filtra clipes de 'corpo' quando há pacote externo retargetado, e ignora 'idle' que na verdade anda
-      const pool = loaded.clips.filter((c2) => {
-        if (hasExternal && c2.src === 'corpo') return false;
-        if (c2.kind === 'idle' && c2.stride * scale > 0.12) return false;
-        return true;
-      });
-      const fallbackPool = pool.length ? pool : loaded.clips;
-      let walk = 0.7, run = 1.4;
-      for (const k of ['idle', 'walk', 'run', 'talk', 'sit']) {
-        const ref = parseAnimRef(info.slots?.[k]);
-        const stdName = STANDARD_SLOTS[k] ?? (k === 'talk' ? 'Idle_Talking' : undefined);
-        const c2 = (ref && ref !== 'procedural'
-          ? fallbackPool.find((x) => x.clip.name === ref.clip && (ref.file === '*' || x.src === ref.file)) ?? loaded.clips.find((x) => x.clip.name === ref.clip)
-          : null)
-          ?? (stdName ? fallbackPool.find((x) => x.clip.name === stdName) : null)
-          ?? fallbackPool.find((x) => x.kind === k);
-        if (!c2) continue;
-        const act = mixer.clipAction(c2.clip.clone());
-        actions.set(k, act);
-        if (k === 'walk') walk = Math.max(0.3, c2.stride * scale);
-        if (k === 'run') run = Math.max(walk * 1.4, c2.stride * scale);
-      }
-      // sem "parado": o primeiro quadro do andar (em vez da pose de braços abertos)
-      if (!actions.has('idle')) {
-        const base = fallbackPool.find((x) => x.kind === 'walk') ?? fallbackPool.find((x) => x.kind === 'run') ?? fallbackPool[0];
-        if (base) { const a = mixer.clipAction(base.clip.clone()); a.timeScale = 0; actions.set('idle', a); }
-      }
-      const idleAct = actions.get('idle');
-      if (idleAct) { idleAct.reset().play(); mixer.update(0); }
+      const b = await loadWalkerBody(m, KINDS, { slots: info.slots ?? undefined });
       if (alive) {
-        st.current.act = idleAct ? 'idle' : '';
-        setBody({ model: holder, mixer, actions, walk, run });
-      }
+        st.current.act = b.actions.has('idle') ? 'idle' : '';
+        setBody(b);
+      } else releaseClone(b.model);
     })().catch(() => { if (alive) setBody(null); });
     return () => { alive = false; };
   }, [modelKey, slotsKey]); // eslint-disable-line react-hooks/exhaustive-deps
