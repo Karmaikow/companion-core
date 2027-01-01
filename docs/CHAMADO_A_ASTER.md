@@ -23,12 +23,17 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
 - Rotina em `shared/rules/npcLife.ts`: o tempo de cada NPC é cortado em trechos (ir até um ponto, fazer uma ação), e tudo
   sai do nome dele e do relógio. Todos os jogadores veem o mesmo destino; o desvio de parede é de cada aparelho.
 - Cena em `client/src/scene/Npcs.tsx` (cidade, arredores e mundo). No mundo, X e Z contam da pedra-guia da região.
-  Sem modelo 3D, não aparece. Até 24 por vez, os mais perto; sombra de verdade a menos de 10 m, nome a menos de 9 m.
-- Corpo em `walkerBody.ts`, o mesmo dos outros jogadores; entram um por quadro para não travar.
+  Sem modelo 3D, não aparece. Até 150 por vez, os mais perto.
+- **Dois jeitos de desenhar.** Os 8 mais perto (até 12 m) têm o corpo completo (`walkerBody.ts`, o mesmo dos outros
+  jogadores), com sombra, nome e cumprimento. Os outros são **tropa** (`crowd.ts`): de cada modelo sai uma malha de ~1.800
+  triângulos e uma textura com os ossos de cada animação, e a placa desenha todas as cópias de uma vez. Serve também para
+  os monstros da guerra.
 - Conversa em `client/src/ui/NpcTalk.tsx`: por enquanto só texto, com amizade zero. Resposta que abre missão avisa que
   ela ainda não está aberta (etapa 4).
-- Medido com 20 cópias da Mayuna (18 mil triângulos) juntas na tela: o código não pesa (6,5 ms com e sem), a placa de
-  vídeo ganha ~4 a 8 ms por quadro; com 10, os 30 fps da prévia não mudam. Paradas raras de ~1 s com 20, causa não achada.
+- Medido na prévia, cópias da Mayuna (18 mil triângulos) na praça, custo por quadro (código + placa): 0 = 11 a 13 ms,
+  20 = 13, 60 = 14, **150 = 17**. Antes da tropa, 20 custavam 17 a 19. O ganho depende de haver poucos modelos
+  diferentes: cada modelo é um desenho a mais. Paradas raras de ~1 s na prévia, com 20 ou com 150, sem conta longa do
+  código no momento: causa não achada.
 
 ## Doutrina × jogo
 - Os três anéis já existem no mapa com os mesmos nomes: Campos Cinzentos, Trincheiras Rúnicas e Labirinto Prismático
