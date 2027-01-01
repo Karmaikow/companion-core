@@ -8,17 +8,22 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { create } from 'zustand';
-import { DEFAULT_WEATHER, NPC_SPEED, npcHereUntil, npcLeg, npcPoint, sanitizeNpc, type CompanionWorld, type NpcAction, type NpcDef, type WeatherConfig, type WeatherKind } from '@rules';
+import { DEFAULT_WEATHER, NPC_SPEED, npcHereUntil, npcLeg, npcPoint, sanitizeNpc, type CompanionWorld, type NpcAction, type NpcDef, type NpcLeg, type WeatherConfig, type WeatherKind } from '@rules';
 import { fetchCatalog } from '../backend/catalog';
 import { hoverCursor } from '../ui/gameCursor';
 import { openNpcTalk, useNpcTalk } from '../ui/NpcTalk';
+import { Crowd, type CrowdMember } from './crowd';
+import { pickFull } from './crowdMath';
 import { releaseClone } from './fitTextures';
 import { slideFields } from './meshField';
 import { BODY_R, companionFocus, groundPointer, moveRequest, platformHeight, requestMove, resolveCollisions, type WorldShape } from './world';
 import { loadWalkerBody, type WalkerBody } from './walkerBody';
 
-/** Até onde desenhar (m) e quantos no máximo. Perto: sombra de verdade e animação em todo quadro; de longe, mancha no chão e menos quadros. */
-const VIEW_R = 70, MAX_SHOWN = 24, NEAR_R = 10;
+/**
+ * Até onde desenhar (m) e quantos no máximo. Os FULL_MAX mais perto (até FULL_R) têm o corpo completo, com sombra e troca
+ * suave de animação; os outros são tropa (ver crowd.ts), que custa quase nada por cabeça.
+ */
+const VIEW_R = 80, MAX_SHOWN = 150, FULL_R = 12, FULL_SLACK = 2, FULL_MAX = 8;
 /** distância em que ele nota o jogador, em que o nome aparece e de quanto em quanto tempo cumprimenta (ms) */
 const NOTICE_R = 4.5, TAG_R = 9, GREET_EVERY = 60_000;
 const KINDS = ['idle', 'walk', 'talk', 'wave', 'sit', 'gather', 'mine', 'pickup'];
@@ -30,6 +35,8 @@ if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as 
 /** Onde cada NPC está na cena e para quem ele para (outro NPC ou o jogador). */
 interface Pose { x: number; z: number; moving: boolean; hold: number; hx: number; hz: number; say?: string }
 const poses = new Map<string, Pose>();
+/** quem tem o corpo completo agora */
+let full: ReadonlySet<string> = new Set();
 /** NPC clicado: o Companion anda até ele e a conversa abre na chegada; outro clique de andar cancela. */
 const wanted = { slug: '', move: 0 };
 const frustum = new THREE.Frustum(), viewM = new THREE.Matrix4(), ball = new THREE.Sphere();
@@ -49,52 +56,65 @@ export function NpcCrowd({ map, world, weather = DEFAULT_WEATHER }: { map: 'cida
   }), [list, map]);
   const [shown, setShown] = useState<NpcDef[]>([]);
   const acc = useRef(1);
+  const crowd = useMemo(() => new Crowd(KINDS), []);
+  const members = useRef(new Map<string, CrowdMember>());
+  useEffect(() => () => crowd.dispose(), [crowd]);
   useFrame(({ camera }, dt) => {
     frustum.setFromProjectionMatrix(viewM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    crowd.update(members.current.values(), frustum);
     acc.current += dt;
-    if (acc.current < 1) return;
+    if (acc.current < 0.5) return;
     acc.current = 0;
     const now = Date.now(), f = companionFocus;
     const next = mine.map(({ npc, biome }) => { const p = poses.get(npc.slug) ?? npc.place; return { npc, biome, d: Math.hypot(p.x - f.x, p.z - f.z) }; })
       .filter((o) => o.d < VIEW_R + o.npc.place.r && npcHereUntil(o.npc, now, weather, o.biome) !== null).sort((a, b) => a.d - b.d).slice(0, MAX_SHOWN).map((o) => o.npc);
+    full = pickFull(next.map((n) => { const p = poses.get(n.slug) ?? n.place; return { id: n.slug, d: Math.hypot(p.x - f.x, p.z - f.z) }; }), full, FULL_R, FULL_SLACK, FULL_MAX);
     if (next.length !== shown.length || next.some((n) => !shown.includes(n))) setShown(next);
   });
-  return <>{shown.map((n) => <Npc key={n.slug} npc={n} all={shown} world={world} />)}</>;
+  return <><primitive object={crowd.group} />{shown.map((n) => <Npc key={n.slug} npc={n} all={shown} world={world} crowd={crowd} members={members.current} />)}</>;
 }
 
-function Npc({ npc, all, world }: { npc: NpcDef; all: NpcDef[]; world: WorldShape }) {
+function Npc({ npc, all, world, crowd, members }: { npc: NpcDef; all: NpcDef[]; world: WorldShape; crowd: Crowd; members: Map<string, CrowdMember> }) {
   const root = useRef<THREE.Group>(null);
   const [body, setBody] = useState<WalkerBody | null>(null);
   const [near, setNear] = useState(false);
   const [speech, setSpeech] = useState<{ id: number; text: string } | null>(null);
   const url = npc.model!.url, anims = npc.model!.anims?.url;
+  const files = useMemo(() => ({ url, anims: anims ? [{ url: anims, kind: 'special', name: 'pacote' }] : [] }), [url, anims]);
+  // o corpo completo só é montado quando alguém chega perto
+  const [asked, setAsked] = useState(false);
   useEffect(() => {
+    if (!asked) return;
     let alive = true;
-    loadWalkerBody({ url, anims: anims ? [{ url: anims, kind: 'special', name: 'pacote' }] : [] }, KINDS, { size: npc.size }).then((b) => {
+    loadWalkerBody(files, KINDS, { size: npc.size }).then((b) => {
       b.model.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.raycast = () => {}; }); // o clique é no cilindro: a malha com ossos pesa
-      if (alive) { S.current.clip = 'idle'; S.current.close = true; setBody(b); } else releaseClone(b.model);
+      if (alive) { S.current.clip = 'idle'; setBody(b); } else releaseClone(b.model);
     }, () => { /* arquivo fora do ar: ele só não aparece */ });
     return () => { alive = false; };
-  }, [url, anims, npc.size]);
+  }, [files, npc.size, asked]);
   useEffect(() => () => { if (body) { body.mixer.stopAllAction(); releaseClone(body.model); } }, [body]);
   useEffect(() => { if (!speech) return; const t = window.setTimeout(() => setSpeech(null), 2200 + speech.text.length * 55); return () => window.clearTimeout(t); }, [speech]);
 
-  const S = useRef({ k: NaN, x: 0, z: 0, yaw: 0, stuck: 0, rest: false, clip: 'idle', t: Math.random() * 0.25, greet: 0, come: 0, told: NaN, reply: 0, skip: 0, grow: 0, near: false, close: true, line: 0 });
+  const S = useRef({ k: NaN, x: 0, z: 0, yaw: 0, stuck: 0, rest: false, clip: 'idle', t: Math.random() * 0.25, greet: 0, come: 0, told: NaN, reply: 0, skip: 0, grow: 0, near: false, line: 0, leg: null as NpcLeg | null, all });
+  const solid = useRef<THREE.Group>(null);
   const say = (text: string) => { if (text.trim()) setSpeech({ id: performance.now(), text }); };
   useEffect(() => {
     const now = Date.now(), p = npcPoint(npcLeg(npc, now, all), now), s = S.current;
     resolveCollisions(p); s.x = p.x; s.z = p.z; s.k = NaN;
     const pose: Pose = { x: p.x, z: p.z, moving: false, hold: 0, hx: 0, hz: 0 };
-    poses.set(npc.slug, pose);
-    return () => { if (poses.get(npc.slug) === pose) poses.delete(npc.slug); };
-  }, [npc]); // eslint-disable-line react-hooks/exhaustive-deps
+    poses.set(npc.slug, pose); s.leg = null;
+    const member: CrowdMember = { files, x: p.x, y: 0, z: p.z, yaw: s.yaw, size: npc.size, clip: 'idle', t: Math.random() * 5, show: false };
+    members.set(npc.slug, member);
+    return () => { if (poses.get(npc.slug) === pose) poses.delete(npc.slug); if (members.get(npc.slug) === member) members.delete(npc.slug); };
+  }, [npc, files]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useFrame((_, dtRaw) => {
-    const r = root.current, s = S.current, pose = poses.get(npc.slug);
-    if (!r || !pose) return;
+    const r = root.current, s = S.current, pose = poses.get(npc.slug), troop = members.get(npc.slug);
+    if (!r || !pose || !troop) return;
     const dt = Math.min(dtRaw, 0.1), now = Date.now(), f = companionFocus;
     const fx = f.x - s.x, fz = f.z - s.z, fd = Math.hypot(fx, fz);
-    const leg = npcLeg(npc, now, all);
+    if (!s.leg || now >= s.leg.end || s.all !== all) { s.leg = npcLeg(npc, now, all); s.all = all; }
+    const leg = s.leg;
     if (leg.k !== s.k) {
       s.k = leg.k; s.stuck = 0; s.rest = false;
       // ficou para trás (aba escondida, parede) e ninguém está olhando: volta para a rotina
@@ -105,8 +125,8 @@ function Npc({ npc, all, world }: { npc: NpcDef; all: NpcDef[]; world: WorldShap
     s.t += dt;
     if (s.t > 0.25) {
       s.t = 0;
-      const tag = fd < TAG_R; if (tag !== s.near) { s.near = tag; setNear(tag); }
-      if (fd < NOTICE_R && now > s.greet && !hold && npc.greeting !== 'ignora') {
+      const tag = fd < TAG_R && full.has(npc.slug); if (tag !== s.near) { s.near = tag; setNear(tag); }
+      if (tag && fd < NOTICE_R && now > s.greet && !hold && npc.greeting !== 'ignora') {
         s.greet = now + GREET_EVERY; pose.hold = now + 5000; pose.hx = f.x; pose.hz = f.z;
         if (npc.greeting !== 'olha' && npc.lines.length) say(npc.lines[s.line++ % npc.lines.length]);
         if (npc.greeting === 'aproxima') s.come = now + 5000;
@@ -152,23 +172,28 @@ function Npc({ npc, all, world }: { npc: NpcDef; all: NpcDef[]; world: WorldShap
     r.position.set(s.x, ground + platformHeight(s.x, s.z, ground), s.z);
     r.rotation.y = s.yaw;
     s.grow = Math.min(1, s.grow + dt * 2); r.scale.setScalar(s.grow); // chega crescendo, em vez de piscar na frente da pessoa
-    if (!body) return;
-    // fora da tela não anima nem desenha; longe, anima em quadros alternados
-    ball.center.set(s.x, r.position.y + npc.size / 2, s.z); ball.radius = npc.size * 1.2;
-    body.model.visible = frustum.intersectsSphere(ball);
-    s.skip += dt;
-    const close = fd < (s.close ? NEAR_R + 1.5 : NEAR_R);
-    if (close !== s.close) { s.close = close; body.model.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = close; }); }
-    if (!body.model.visible || s.skip < (close ? 0 : fd > 30 ? 0.1 : 0.045)) return;
+    // corpo completo perto; enquanto ele não chega, ou de longe, a tropa
+    const wants = full.has(npc.slug) || talking;
+    if (wants && !asked) setAsked(true);
+    const whole = !!body && (wants || !crowd.ready(files));
     const greetWave = hold && !talking && s.greet - now > GREET_EVERY - 2600 && npc.greeting !== 'olha';
     const friendNear = leg.act !== 'conversar' || (!!leg.with && poses.has(leg.with));
     let clip = moving && speed > 0.1 ? 'walk' : greetWave ? 'wave' : talking || (hold && speech) ? 'talk' : hold ? 'idle' : friendNear ? ACT_CLIP[leg.act] : 'idle';
+    const pace = clip === 'walk' ? Math.min(1.8, Math.max(0.5, speed / (body?.walk ?? crowd.walk(files) * npc.size))) : 1;
+    troop.show = !whole; troop.x = s.x; troop.y = r.position.y; troop.z = s.z; troop.yaw = s.yaw; troop.size = npc.size * s.grow; troop.clip = clip; troop.t += dt * pace;
+    if (solid.current) solid.current.visible = whole;
+    if (!whole || !body) return;
+    // fora da tela não anima nem desenha
+    ball.center.set(s.x, r.position.y + npc.size / 2, s.z); ball.radius = npc.size * 1.2;
+    body.model.visible = frustum.intersectsSphere(ball);
+    s.skip += dt;
+    if (!body.model.visible) return;
     if (!body.actions.has(clip)) clip = 'idle';
     if (clip !== s.clip) {
       const to = body.actions.get(clip), from = body.actions.get(s.clip);
       if (to) { to.reset().fadeIn(0.25).play(); if (from && from !== to) from.fadeOut(0.25); s.clip = clip; }
     }
-    if (clip === 'walk') body.actions.get('walk')!.timeScale = Math.min(1.8, Math.max(0.5, speed / body.walk));
+    if (clip === 'walk') body.actions.get('walk')!.timeScale = pace;
     body.mixer.update(s.skip); s.skip = 0;
   });
 
@@ -190,20 +215,20 @@ function Npc({ npc, all, world }: { npc: NpcDef; all: NpcDef[]; world: WorldShap
 
   return (
     <group ref={root}>
-      {body && <>
+      {body && <group ref={solid}>
         <primitive object={body.model} />
-        <mesh visible={false} position={[0, npc.size / 2, 0]} {...pick}><cylinderGeometry args={[Math.max(0.4, npc.size * 0.32), Math.max(0.4, npc.size * 0.32), npc.size * 1.1, 8]} /></mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
           <circleGeometry args={[0.36 * npc.size, 20]} />
           <meshBasicMaterial color="#000" transparent opacity={0.18} depthWrite={false} />
         </mesh>
-        {near && <Html position={[0, npc.size + 0.3, 0]} center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
-          <div className="remote-stack">
+      </group>}
+      <mesh visible={false} position={[0, npc.size / 2, 0]} {...pick}><cylinderGeometry args={[Math.max(0.4, npc.size * 0.32), Math.max(0.4, npc.size * 0.32), npc.size * 1.1, 8]} /></mesh>
+      {near && <Html position={[0, npc.size + 0.3, 0]} center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
+        <div className="remote-stack">
             {speech && <div className="speech remote-speech" key={speech.id}>{speech.text}</div>}
             <div className="remote-tag npc-tag" style={{ ['--c' as string]: npc.military ? '#8fb4ff' : '#e0b46a' }}>{npc.name}{npc.title && <small>{npc.title}</small>}</div>
           </div>
-        </Html>}
-      </>}
+      </Html>}
     </group>
   );
 }
