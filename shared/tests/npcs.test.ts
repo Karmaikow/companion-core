@@ -73,4 +73,12 @@ describe('aparições de NPC', () => {
     for (let i = 1; i < r.length; i++) expect((r[i].from - r[i - 1].to) / MIN === 0 || (r[i].from - r[i - 1].to) / MIN >= 40).toBe(true);
     expect(runs(visit({ weather: [], chance: 0.3 })).length).toBeLessThan(runs(visit({ weather: [] })).length);
   });
+  it('o que ele leva: um por osso, tamanho na faixa e só arquivo de verdade', () => {
+    const g = (x: unknown) => sanitizeNpc({ slug: 'guarda', name: 'Guarda', gear: x })!.gear;
+    expect(g(undefined)).toEqual([]);
+    expect(g([{ kind: 'espada', url: '/e.glb' }, { kind: 'martelo', url: '/m.glb' }, { kind: 'escudo', url: '/s.glb', size: 99, flip: true }])).toEqual([
+      { kind: 'espada', url: '/e.glb', size: 0.75, hold: 0.1, flip: true }, { kind: 'escudo', url: '/s.glb', size: 2.5, hold: 0.5, flip: true },
+    ]);
+    expect(g([{ kind: 'bazuca', url: '/x.glb' }, { kind: 'constructor', url: '/x.glb' }, { kind: 'arco', url: 'javascript:1' }, null])).toEqual([]);
+  });
 });

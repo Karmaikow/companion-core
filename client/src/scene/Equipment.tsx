@@ -50,7 +50,7 @@ const v = new THREE.Vector3(), q = new THREE.Quaternion(), rq = new THREE.Quater
  * Giro do osso na pose de ligação (bind pose / A-pose do Tripo-Mixamo), no espaço do corpo. É fixo para cada rig, então
  * a pegada não depende da animação que estava tocando quando o item apareceu. Sem SkinnedMesh, devolve null.
  */
-function bindRel(bone: THREE.Object3D, root: THREE.Object3D): THREE.Quaternion | null {
+export function bindRel(bone: THREE.Object3D, root: THREE.Object3D): THREE.Quaternion | null {
   let found: THREE.Quaternion | null = null;
   root.updateWorldMatrix(true, true);
   root.traverse((o) => {
@@ -67,7 +67,7 @@ function bindRel(bone: THREE.Object3D, root: THREE.Object3D): THREE.Quaternion |
 }
 
 /** Matriz do osso no mundo na pose de ligação (independe da animação tocando). */
-function bindWorld(bone: THREE.Object3D, root: THREE.Object3D): THREE.Matrix4 | null {
+export function bindWorld(bone: THREE.Object3D, root: THREE.Object3D): THREE.Matrix4 | null {
   let out: THREE.Matrix4 | null = null;
   root.traverse((o) => {
     const sm = o as THREE.SkinnedMesh;
@@ -86,7 +86,7 @@ function bindWorld(bone: THREE.Object3D, root: THREE.Object3D): THREE.Matrix4 | 
  * aponta para onde os dedos apontam (o braço esticado). Devolve a orientação (espaço do mundo, na ligação) e a palma
  * (espaço do osso), ou null se a mão não tiver dedos nem antebraço para medir.
  */
-function handSocket(hand: THREE.Object3D, root: THREE.Object3D, kind: 'arma' | 'arco'): { q: THREE.Quaternion; palm: THREE.Vector3 } | null {
+export function handSocket(hand: THREE.Object3D, root: THREE.Object3D, kind: 'arma' | 'arco'): { q: THREE.Quaternion; palm: THREE.Vector3 } | null {
   const Mh = bindWorld(hand, root);
   if (!Mh) return null;
   const at = (o: THREE.Object3D) => { const m = bindWorld(o, root); return m ? new THREE.Vector3().setFromMatrixPosition(m) : null; };

@@ -5,21 +5,25 @@
  */
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { parseAnimRef } from '@rules';
+import { parseAnimRef, type NpcGear } from '@rules';
 import type { CompanionModelFiles } from '../backend/types';
 import { STANDARD_SLOTS } from '../m2m/slots';
 import { facingYaw, loadCompanionBundle, restBox, sanitizeSkins } from './companionGltf';
 import { fitTextures } from './fitTextures';
+import { attachNpcGear } from './npcGear';
 
 export interface WalkerBody { model: THREE.Object3D; mixer: THREE.AnimationMixer; actions: Map<string, THREE.AnimationAction>; /** m/s em que o passo do clipe não patina */ walk: number; run: number }
 
 const CLIP: Record<string, string> = { ...STANDARD_SLOTS, talk: 'Idle_Talking', wave: 'Greeting' };
 
+/** Arquivos do corpo e, no NPC, o que ele leva nas mãos e nas costas. */
+export type WalkerFiles = CompanionModelFiles & { gear?: readonly NpcGear[] };
+
 /** Medir e copiar um corpo leva ~8 ms: uma cidade cheia entra um por quadro, em vez de todos juntos (travava 170 ms). */
 let line: Promise<unknown> = Promise.resolve();
 const turn = () => (line = line.then(() => new Promise((r) => setTimeout(r, 16))));
 
-export async function loadWalkerBody(files: CompanionModelFiles, kinds: readonly string[], opts: { slots?: Record<string, string>; /** altura (m) */ size?: number } = {}): Promise<WalkerBody> {
+export async function loadWalkerBody(files: WalkerFiles, kinds: readonly string[], opts: { slots?: Record<string, string>; /** altura (m) */ size?: number } = {}): Promise<WalkerBody> {
   const loaded = await loadCompanionBundle(files);
   await turn();
   fitTextures(loaded.gltf.scene, 1024);
@@ -60,5 +64,6 @@ export async function loadWalkerBody(files: CompanionModelFiles, kinds: readonly
   }
   const idle = actions.get('idle');
   if (idle) { idle.reset().play(); mixer.update(0); }
+  if (files.gear?.length) await attachNpcGear(holder, files.gear, opts.size ?? 1);
   return { model: holder, mixer, actions, walk, run };
 }

@@ -8,16 +8,15 @@
  * é para quem está de longe. Quem está perto usa o corpo completo (walkerBody).
  */
 import * as THREE from 'three';
-import type { CompanionModelFiles } from '../backend/types';
 import { CROWD_FPS, crowdFrame, type ClipRows } from './crowdMath';
 import { releaseClone } from './fitTextures';
-import { loadWalkerBody } from './walkerBody';
+import { loadWalkerBody, type WalkerFiles } from './walkerBody';
 
 /** Triângulos de cada corpo na multidão. */
 const TRIS = 1800;
 
 export interface CrowdMember {
-  files: CompanionModelFiles;
+  files: WalkerFiles;
   x: number; y: number; z: number; yaw: number;
   /** altura (m) */
   size: number;
@@ -29,7 +28,7 @@ export interface CrowdMember {
 
 interface Bake { parts: { geometry: THREE.BufferGeometry; material: THREE.Material }[]; clips: Map<string, ClipRows>; pose: THREE.DataTexture; walk: number }
 const bakes = new Map<string, Promise<Bake>>();
-const keyOf = (f: CompanionModelFiles) => f.url.split('?')[0] + '|' + f.anims.map((a) => a.url.split('?')[0]).join();
+const keyOf = (f: WalkerFiles) => f.url.split('?')[0] + '|' + f.anims.map((a) => a.url.split('?')[0]).join() + '|' + JSON.stringify(f.gear ?? []);
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 
 /** Malha simplificada, com os ossos numerados na textura da multidão (`base` = primeiro osso desta malha). */
@@ -84,7 +83,7 @@ function crowdMaterial(src: THREE.MeshStandardMaterial, pose: THREE.DataTexture)
   return m;
 }
 
-async function bake(files: CompanionModelFiles, kinds: readonly string[]): Promise<Bake> {
+async function bake(files: WalkerFiles, kinds: readonly string[]): Promise<Bake> {
   const body = await loadWalkerBody(files, kinds), root = body.model;
   try {
     const meshes: THREE.Mesh[] = [];
@@ -139,7 +138,7 @@ class Troop {
   private meshes: THREE.InstancedMesh[] = [];
   private frame = new THREE.InstancedBufferAttribute(new Float32Array(0), 3);
   private cap = 0;
-  constructor(files: CompanionModelFiles, kinds: readonly string[]) {
+  constructor(files: WalkerFiles, kinds: readonly string[]) {
     const key = keyOf(files);
     let p = bakes.get(key);
     if (!p) { p = bake(files, kinds); bakes.set(key, p); p.catch(() => bakes.delete(key)); }
@@ -183,16 +182,16 @@ export class Crowd {
   private troops = new Map<string, { troop: Troop; list: CrowdMember[] }>();
   private blob: THREE.InstancedMesh | null = null;
   constructor(private kinds: readonly string[]) {}
-  private of(files: CompanionModelFiles) {
+  private of(files: WalkerFiles) {
     const k = keyOf(files);
     let t = this.troops.get(k);
     if (!t) { t = { troop: new Troop(files, this.kinds), list: [] }; this.troops.set(k, t); this.group.add(t.troop.group); }
     return t;
   }
   /** O modelo já dá para desenhar em tropa? (pede, se ainda não pediu) */
-  ready(files: CompanionModelFiles) { return !!this.of(files).troop.ready; }
+  ready(files: WalkerFiles) { return !!this.of(files).troop.ready; }
   /** m/s em que o andar não patina, por metro de altura */
-  walk(files: CompanionModelFiles) { return this.of(files).troop.ready?.walk ?? 0.7; }
+  walk(files: WalkerFiles) { return this.of(files).troop.ready?.walk ?? 0.7; }
   update(members: Iterable<CrowdMember>, frustum: THREE.Frustum) {
     for (const t of this.troops.values()) t.list.length = 0;
     const seen: CrowdMember[] = [];
