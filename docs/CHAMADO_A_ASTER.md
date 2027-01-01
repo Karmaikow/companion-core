@@ -35,6 +35,16 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
   diferentes: cada modelo é um desenho a mais. Paradas raras de ~1 s na prévia, com 20 ou com 150, sem conta longa do
   código no momento: causa não achada.
 
+## Modelos 3D
+
+- O .GLB do Tripo vem pesado (Cavaleiro Pesado: 670 mil triângulos, 20 MB). Antes da aba:
+  `node scripts/emagrecer-modelo.mjs entrada.glb saida.glb 20000` (arma: 3000). Sai sem compressão, porque o editor de rig
+  não abre arquivo comprimido. Personagem de mãos vazias, em T; arma em arquivo separado.
+- Armadura com saia, em T: o editor tomava o vão entre as placas pela axila e punha os ombros na cintura. O jogo confere o
+  encaixe (`client/src/m2m/armorFit.ts`) e, se errou, acerta as juntas e manda ligar a pele de novo (`ui/RigEditor.tsx`).
+- De braços abertos o corpo é mais largo que alto e era tomado por bicho (andava de lado): `facingYaw` olha as mãos.
+- Falta: o NPC segurar a arma 3D no jogo (a ficha só guarda o tipo da arma).
+
 ## Doutrina × jogo
 - Os três anéis já existem no mapa com os mesmos nomes: Campos Cinzentos, Trincheiras Rúnicas e Labirinto Prismático
   (`aster.ts`). Falta construir neles: postos de vigia, plataformas de artilharia, marcos rúnicos, quartéis.

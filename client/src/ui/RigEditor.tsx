@@ -19,9 +19,12 @@ export function AutoRig({ url, name, rig, onDone, onClose }: {
   const [stage, setStage] = useState('Abrindo o modelo…');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** segunda passada: o esqueleto corrigido, quando os ombros caíram na saia da armadura */
+  const [preset, setPreset] = useState('');
   const doneRef = useRef(onDone); doneRef.current = onDone;
   useEffect(() => {
-    let alive = true, exported = false;
+    let alive = true, exported = false, second = '';
+    setPreset('');
     // sem resposta em 3 min: algo travou (modelo pesado demais ou quebrado)
     const timer = setTimeout(() => setError((e) => e ?? 'O rig automático demorou demais. Tente de novo ou envie um modelo mais leve.'), 180_000);
     const on = (e: MessageEvent) => {
@@ -31,19 +34,30 @@ export function AutoRig({ url, name, rig, onDone, onClose }: {
       else if (d?.type === 'm2m-error') setError('O rig automático não conseguiu: ' + (d.message ?? 'erro desconhecido'));
       else if (d?.type === 'm2m-export' && d.buffer instanceof ArrayBuffer && !exported) {
         exported = true;
-        clearTimeout(timer);
         const slug = name.normalize('NFD').replace(/[^\w-]+/g, '_').slice(0, 30) || 'modelo';
         const raw = new File([d.buffer], `${slug}-rig.glb`, { type: 'model/gltf-binary' });
-        setSaving(true); setStage('Conferindo cabelo, roupa e rabo…');
-        void import('../m2m/skinFix')
-          .then(({ fixRigSkin }) => fixRigSkin(raw)).then((r) => r.file, (e) => { console.warn('pele do rig sem conserto', e); return raw; })
-          .then((file) => { if (alive) setStage('Salvando o modelo riggado…'); return doneRef.current(file, message => { if (alive) setStage(message); }); })
+        setStage('Conferindo o encaixe…');
+        void import('../m2m/skinFix').then(async ({ fixRigSkin, refitHumanRig }) => {
+          const fit = rig === 'human' && !second ? await refitHumanRig(raw).catch((e) => { console.warn('encaixe sem conferência', e); return null; }) : null;
+          if (!alive) return;
+          if (fit) {
+            second = URL.createObjectURL(fit.file); exported = false;
+            setStage('Acertando os ombros…');
+            setPreset(`&tipo=human&caixa=${fit.box.join(',')}&esqueleto=${encodeURIComponent(second)}`);
+            return;
+          }
+          clearTimeout(timer);
+          setSaving(true); setStage('Conferindo cabelo, roupa e rabo…');
+          const file = await fixRigSkin(raw).then((r) => r.file, (e) => { console.warn('pele do rig sem conserto', e); return raw; });
+          if (alive) setStage('Salvando o modelo riggado…');
+          await doneRef.current(file, message => { if (alive) setStage(message); });
+        })
           .catch(e => { if (alive) setError('O rig não foi concluído: ' + (e instanceof Error ? e.message : String(e))); })
           .finally(() => { if (alive) setSaving(false); });
       }
     };
     addEventListener('message', on);
-    return () => { alive = false; clearTimeout(timer); removeEventListener('message', on); };
+    return () => { alive = false; clearTimeout(timer); removeEventListener('message', on); if (second) URL.revokeObjectURL(second); };
   }, [name, url, rig]);
 
   return (
@@ -53,7 +67,7 @@ export function AutoRig({ url, name, rig, onDone, onClose }: {
         <span className={error ? 'msg err' : 'rig-stage'} role="status">{error ?? stage}</span>
         <button className="ghost" disabled={saving} onClick={onClose}>{saving ? 'Gravando…' : error ? 'Fechar' : 'Cancelar'}</button>
       </header>
-      <iframe ref={frame} title="Rig automático (Mesh2Motion)" tabIndex={-1} src={`/rig/create.html?modelo=${encodeURIComponent(url)}&auto=1&sozinho=${encodeURIComponent(rig)}`} />
+      <iframe ref={frame} title="Rig automático (Mesh2Motion)" tabIndex={-1} src={`/rig/create.html?modelo=${encodeURIComponent(url)}&auto=1&sozinho=${encodeURIComponent(rig)}${preset}`} />
     </div>
   );
 }

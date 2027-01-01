@@ -137,6 +137,10 @@ export function restBox(root: THREE.Object3D) {
 export function facingYaw(root: THREE.Object3D): number {
   const box = restBox(root), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   if (size.y > 1.1 * Math.max(size.x, size.z)) return 0;
+  // pessoa de braços abertos (pose T, armadura larga): a largura é dos braços, não do comprimento do corpo
+  const hands: Record<string, THREE.Vector3> = {};
+  root.traverse((o) => { const h = /^(?:mixamorig[:_]?)?(?:hand_([lr])|(left|right)hand)$/i.exec(o.name); if (h) hands[(h[1] ?? h[2])[0].toLowerCase()] ??= o.getWorldPosition(new THREE.Vector3()); });
+  if (hands.l && hands.r && Math.abs(hands.l.x - hands.r.x) > 0.6 * size.x && size.x > size.z * 1.3) return 0;
   let head: THREE.Object3D | null = null;
   root.traverse((o) => { if (!head && o.name && /head|cabe[cç]a/i.test(o.name)) head = o; });
   if (head) {
