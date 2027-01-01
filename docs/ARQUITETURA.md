@@ -435,6 +435,11 @@ A cidade por dentro = o que o ADM pôs no Estúdio + o que o código monta em vo
   Torre, o Bar e o Hotel são medidos na malha. A câmera desvia dos toldos.
 - **Bar e Hotel**: montados com o modelo da casa. **Para trocar por um modelo próprio, basta pôr a peça no lugar** (até 9 m de `BAR_BUILDING` ou
   `HOTEL_BUILDING`, em `shared/rules/aster.ts`): o montado some sozinho. Marcador esquecido no centro vai para a porta.
+- **Painel do Bar** (`ui/BarPanel.tsx`, 2027-01-01): abre na porta (marcador `bar`; o clique vale nas casas e nos toldos, ou no modelo do ADM).
+  *Cardápio* = as comidas da Loja de Poções (efeito aos poucos), com o mesmo preço e a mesma ação `pacto.shop.buy`: nada novo no servidor.
+  *Rumores* (`ui/barTalk.ts`) = Mercadão de hoje, até três monstros (onde, quando, nível, jeito) e uma dica, iguais para todos até a meia-noite e
+  tirados dos dados publicados; fraquezas e itens soltos não entram, são do Bestiário. *Quem está aqui* = a presença, com convite de grupo
+  para quem o Companion já conhece.
 - **Torre Central**: o pé também é clicável, e o painel abre ao entrar na praça (o espelho d'água fica em volta dela).
 - **Destruída**: sem feira, estandartes e flores; cristais apagados, arcos partidos, árvores secas e telhados de fuligem.
 - **Peso** (mesma câmera, antes → depois): câmera do jogo 352 → 140 desenhos, 7,6 → 7,1 ms; avenida inteira 1.021 → 167, 11,4 → 10,5 ms;

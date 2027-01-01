@@ -20,7 +20,7 @@ Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi c
   `GUERRA_DE_ASTER.md` (fases A a F, nenhuma marcada).
 - [x] **Terminar as estruturas da cidade** (2027-01-01, branch `cidade-estruturas`): ruas calçadas, pé da Torre com espelho d'água, arcos,
   lampiões de cristal, canteiros, feirinha, casas de telhados variados, Bar e Hotel. Ver "Estruturas de Áster" em
-  `ARQUITETURA.md`. Falta: painel do Bar, do Hotel e da Guilda (hoje são só os prédios) e ver num celular de verdade.
+  `ARQUITETURA.md`. O Bar tem painel (branch `painel-bar`). Falta: painel do Hotel e da Guilda (hoje são só os prédios) e ver num celular de verdade.
 - [ ] **Texturas da cidade.** Chão da cidade feito (2026-12-31): calçada em volta dos prédios, terra com capim e
   praça de lajes. O chão dos arredores continua liso.
 - [ ] **Sombras e efeitos de imagem.** Feito na cidade (2026-12-31): sombra de contato ao pé dos prédios e sombra do sol até 24 m

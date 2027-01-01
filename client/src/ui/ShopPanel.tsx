@@ -16,27 +16,33 @@ export const openShop = (name: string, kind: ShopKind) => useShop.setState({ ope
 const close = () => useShop.setState({ open: null });
 const NONE: string[] = [];
 
+/** Comprar ou vender pelo servidor, com a mensagem do resultado. Serve às lojas e ao cardápio do Bar. */
+export function useTrade() {
+  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const trade = async (action: 'pacto.shop.buy' | 'pacto.shop.sell', body: Record<string, unknown>, label: string): Promise<boolean> => {
+    setMsg(null);
+    const r = await usePacto.getState().call(action, { request: uuid(), ...body });
+    if (!r?.shop) { setMsg({ text: usePacto.getState().error ?? 'Não deu certo.', ok: false }); usePacto.getState().clear(); return false; }
+    void useGame.getState().run((b) => b.state()); void useShopConfig.getState().refresh(); void useEcos.getState().refresh();
+    const d = r.shop.delta;
+    setMsg({ text: `${label}: ${d > 0 ? '+' : '−'}${Math.abs(d)} ✧`, ok: true });
+    useGame.getState().toast(`${label} (${d > 0 ? '+' : '−'}${Math.abs(d)} Lumes)`, 'gold');
+    return true;
+  };
+  return { msg, setMsg, trade };
+}
+
 export function ShopPanel() {
   const open = useShop((s) => s.open);
   const lumes = usePacto((s) => s.view?.lumes);
   const simulated = usePacto((s) => s.view?.simulated);
   const busy = usePacto((s) => s.busy);
   const [tab, setTab] = useState<'comprar' | 'vender'>('comprar');
-  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const { msg, setMsg, trade } = useTrade();
   useEffect(() => { if (!open) return; setTab('comprar'); setMsg(null); void usePacto.getState().refresh(); void useEcos.getState().refresh(); void useShopConfig.getState().refresh(); }, [open]);
   useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [open]);
   if (!open) return null;
   const info = SHOP_KINDS[open.kind];
-
-  const trade = async (action: 'pacto.shop.buy' | 'pacto.shop.sell', body: Record<string, unknown>, label: string) => {
-    setMsg(null);
-    const r = await usePacto.getState().call(action, { request: uuid(), ...body });
-    if (!r?.shop) { setMsg({ text: usePacto.getState().error ?? 'Não deu certo.', ok: false }); usePacto.getState().clear(); return; }
-    void useGame.getState().run((b) => b.state()); void useShopConfig.getState().refresh(); void useEcos.getState().refresh();
-    const d = r.shop.delta;
-    setMsg({ text: `${label}: ${d > 0 ? '+' : '−'}${Math.abs(d)} ✧`, ok: true });
-    useGame.getState().toast(`${label} (${d > 0 ? '+' : '−'}${Math.abs(d)} Lumes)`, 'gold');
-  };
 
   return (
     <div className="shop-back" role="dialog" aria-modal="true" aria-label={open.name} onClick={close}>
@@ -71,13 +77,14 @@ function Qty({ max, value, set }: { max: number; value: number; set: (n: number)
   return <input type="number" className="shop-qty" min={1} max={max} value={value} onChange={(e) => set(Math.max(1, Math.min(max, Math.round(Number(e.target.value) || 1))))} aria-label="Quantidade" />;
 }
 
-function Buy({ kind, lumes, busy, onBuy }: { kind: ShopKind; lumes: number; busy: boolean; onBuy: (e: ShopEntry, name: string, qty: number) => void }) {
+/** O que está à venda numa loja. `only` mostra uma parte (o cardápio do Bar). */
+export function Buy({ kind, lumes, busy, only, onBuy }: { kind: ShopKind; lumes: number; busy: boolean; only?: (e: ShopEntry) => boolean; onBuy: (e: ShopEntry, name: string, qty: number) => void }) {
   const { cfg, sold, day } = useShopConfig();
   const items = useGame((s) => s.items);
   const schools = usePacto((s) => s.view?.schools) ?? NONE;
   const vale = bagBatches(useEcos((s) => s.view));
   const [qty, setQty] = useState<Record<string, number>>({});
-  const list = shopListing(cfg, kind, day);
+  const list = shopListing(cfg, kind, day).filter((e) => !only || only(e));
   if (!list.length) return <p className="hint">{kind === 'rotacao' ? 'O Mercadão está vazio hoje. Volte amanhã: os itens mudam todo dia.' : 'Nada à venda agora.'}</p>;
   return (
     <>
