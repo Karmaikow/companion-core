@@ -465,3 +465,21 @@ html:has(.admin) { scrollbar-color: var(--a-line-2, #3a4b70) #0c0b15; scroll-pad
 .admin .npc-issues .stop { color: #ff9d8a; }
 .admin .npc-nobody { margin: 0; padding: 22px; text-align: center; color: var(--a-ink-2); border: 1px dashed var(--a-line-2); border-radius: 14px; }
 .admin .biome-form .grid-form label.check { display: flex; align-items: center; align-self: end; gap: 8px; min-height: 40px; }
+
+/* Campo de treino da Defesa */
+.admin .npc-train { width: 100%; justify-content: center; text-align: center; }
+.admin .npc-field { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.admin .npc-field h2, .admin .npc-field .hint { margin: 0; }
+.admin .npc-field .biome-preview { height: min(62vh, 560px); }
+.admin .npc-orders, .admin .npc-setup, .admin .npc-vitals { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+.admin .npc-orders .grow { flex: 1; }
+.admin .npc-vitals > * { flex: 1 1 170px; }
+.admin .npc-vitals label, .admin .npc-setup label { display: grid; gap: 5px; font-size: 0.88rem; color: var(--a-ink-2); }
+.admin .npc-vitals meter { width: 100%; height: 12px; }
+.admin .npc-setup input, .admin .npc-troop input { width: 84px; background: var(--a-field); color: inherit; border: 1px solid var(--a-line-2); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.admin .npc-troop { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.admin .npc-troop th, .admin .npc-troop td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--a-line); vertical-align: middle; }
+.admin .npc-troop thead th { color: var(--a-ink-2); font-weight: 400; }
+.admin .npc-result { position: absolute; inset: 16px 0 auto; margin: 0 auto; width: max-content; max-width: 90%; padding: 8px 20px; border-radius: 12px; background: #0d1726cc; color: #ffe7b8; font: 700 1.25rem var(--serif); }
+.admin .npc-result.derrota { color: #ffb3a6; }
+.npc-cry { padding: 4px 10px; border-radius: 10px; background: #0d1726cc; color: #ffe7b8; font-size: 0.8rem; white-space: nowrap; }

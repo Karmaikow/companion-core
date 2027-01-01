@@ -5,7 +5,7 @@
  */
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
-  sanitizeNpc, npcIssues, npcChoices, npcHereUntil, sanitizeWeather, sanitizeMission, sanitizeSkill, sanitizeBiome, biomeSlug, outskirtsGatePoint,
+  sanitizeNpc, npcStats, npcIssues, npcChoices, npcHereUntil, sanitizeWeather, sanitizeMission, sanitizeSkill, sanitizeBiome, biomeSlug, outskirtsGatePoint,
   NPC_ACTIONS, NPC_GEAR, NPC_GREETINGS, NPC_RELATIONS, NPC_STAYS, NPC_LIMITS, DAY_PHASES, WEATHERS, WEATHER_KINDS, DEFAULT_SKILLS,
   DIVISIONS, RANKS, DEFENSE_RINGS, DEFENSE_WEAPONS, WEAPON_LABEL, BATTLE_DUTIES, GATES, GATE_IDS, LABYRINTH_R, TRENCH_R, FIELDS_R, OUT_WALL_R,
   type NpcDef, type NpcGear, type NpcGearKind, type NpcNode, type NpcChoice, type NpcPlace, type NpcMilitary, type NpcAction, type NpcGreeting, type NpcRelation, type NpcStay,
@@ -16,6 +16,7 @@ import { safeName, uploadWorldAsset, useCatalog } from './catalog';
 import { EditorHead, ListSearch, StudioActions, Tabs, ask, matches, useAdminDirty } from './adminKit';
 import { AutoRig, glbHasRig } from './RigEditor';
 
+const TrainingGround = lazy(() => import('./TrainingGround').then((m) => ({ default: m.TrainingGround })));
 const NpcPreview = lazy(() => import('../scene/NpcPreview').then((m) => ({ default: m.NpcPreview })));
 const ACTS = [['idle', 'Parado'], ['walk', 'Andando'], ['run', 'Correndo'], ['attack', 'Golpe'], ['happy', 'Feliz']] as const;
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -41,6 +42,7 @@ export function NpcStudio() {
   const [biomes, setBiomes] = useState<BiomeConfig[]>([]);
   useEffect(() => { void supabase().from('biomes').select('slug,name,description,palette,settings,assets').then(({ data }) => setBiomes((data ?? []).map(sanitizeBiome).filter((b) => b.settings.kind === 'world'))); }, []);
   const [army, setArmy] = useState(false);
+  const [training, setTraining] = useState(false);
   const [draft, setDraft] = useState<NpcDef | null>(null);
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
   const [dirty, setDirty] = useState(false);
@@ -56,8 +58,8 @@ export function NpcStudio() {
   const run = async (f: () => Promise<unknown>, ok: string) => { setBusy(true); setMsg(null); try { await f(); setMsg(ok ? { ok: true, text: ok } : null); } catch (e) { setMsg({ text: (e as Error).message }); } finally { setBusy(false); } };
   const leave = async () => !dirty || ask({ title: 'Trocar sem salvar?', body: 'Há mudanças não salvas neste NPC. Se trocar agora, elas se perdem.', confirm: 'Trocar e descartar', cancel: 'Continuar editando', danger: true });
   const open = (n: NpcDef | null, s: 'draft' | 'published' = 'draft', d = false) => { setDraft(n); setStatus(s); setDirty(d); setMsg(null); setRigUrl(null); setAct('idle'); };
-  const pick = async (slug: string) => { const r = cat.rows?.find((x) => x.slug === slug); if (r && await leave()) open(structuredClone(r.data), r.status); };
-  const side = async (v: boolean) => { if (v !== army && await leave()) { setArmy(v); open(null); setTab('ficha'); } };
+  const pick = async (slug: string) => { const r = cat.rows?.find((x) => x.slug === slug); if (r && await leave()) { setTraining(false); open(structuredClone(r.data), r.status); } };
+  const side = async (v: boolean) => { if (v !== army && await leave()) { setArmy(v); setTraining(false); open(null); setTab('ficha'); } };
   const edit = (p: Partial<NpcDef>) => { setDraft((d) => (d ? { ...d, ...p } : d)); setDirty(true); };
   async function create() {
     const slug = biomeSlug(newName);
@@ -65,7 +67,7 @@ export function NpcStudio() {
     const n = sanitizeNpc({ slug, name: newName, race: 'Humano', actions: army ? { observar: 3, caminhar: 1 } : { caminhar: 3, observar: 1 }, size: 1.15, ...(army ? { military: {}, place: { map: 'arredores' } } : {}) });
     if (!n) { setMsg({ text: 'Use um nome com pelo menos duas letras.' }); return; }
     if (!(await leave())) return;
-    open(n, 'draft', true); setNewName(''); setTab('ficha');
+    open(n, 'draft', true); setNewName(''); setTab('ficha'); setTraining(false);
   }
 
   async function uploadModel(f: File) {
@@ -107,6 +109,7 @@ export function NpcStudio() {
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={army ? 'Nome do militar ou da unidade' : 'Nome do morador'} maxLength={60} aria-label="Nome do novo NPC" />
           <button className="primary" disabled={!newName.trim()}>+ Chamar</button>
         </form>
+        {army && <button className={'chip npc-train' + (training ? ' on' : '')} aria-pressed={training} onClick={() => setTraining(!training)}>{training ? 'Voltar às fichas' : 'Abrir o campo de treino'}</button>}
         <ListSearch value={q} onChange={setQ} label="Buscar NPC" count={list.length} />
         {cat.error && <p className="msg err">{noTable ? 'A tabela de NPCs ainda não existe no banco: dá para montar e ver, mas não para salvar.' : cat.error}</p>}
         {groups.map(([label, rows]) => rows.length > 0 && (
@@ -119,7 +122,7 @@ export function NpcStudio() {
         ))}
       </aside>
 
-      {!draft || !clean ? <section className="biome-empty"><p>{army ? 'Chame uma unidade militar ou escolha uma da lista. A divisão já sugere o anel e a função da doutrina.' : 'Chame um morador ou escolha um da lista.'}</p>{msg && <p className="msg err">{msg.text}</p>}</section> : (
+      {training && army ? <Suspense fallback={<p className="hint">Abrindo o campo de treino…</p>}><TrainingGround npcs={(cat.rows ?? []).map((r) => (r.slug === clean?.slug ? clean : r.data)).filter((n) => n.military)} /></Suspense> : !draft || !clean ? <section className="biome-empty"><p>{army ? 'Chame uma unidade militar ou escolha uma da lista. A divisão já sugere o anel e a função da doutrina.' : 'Chame um morador ou escolha um da lista.'}</p>{msg && <p className="msg err">{msg.text}</p>}</section> : (
         <section className="biome-editor">
           <EditorHead name={draft.name} sub={draft.military ? `${RANKS[draft.military.rank].label} · ${DIVISIONS[draft.military.division].label}` : [draft.title, draft.race].filter(Boolean).join(' · ')} color={draft.military ? '#3f6fd8' : '#e0b46a'} status={status} dirty={dirty} />
           {!draft.model ? <p className="npc-nobody">Sem modelo ainda. Envie o .GLB na parte “Modelo 3D” para ver o NPC aqui.</p> : <div className="biome-preview">
@@ -353,6 +356,7 @@ function DefenseEditor({ m, skills, onChange, taken }: { m: NpcMilitary; skills:
       <label>Divisão<select value={m.division} onChange={(e) => { const d = e.target.value as Division; onChange({ division: d, ring: DIVISIONS[d].ring, duty: DIVISIONS[d].duty }); }}>{opts(DIVISIONS)}</select></label>
       <label>Patente<select value={m.rank} onChange={(e) => onChange({ rank: e.target.value as Rank })}>{opts(RANKS)}</select></label>
       <label>Nível de combate<input type="number" min={1} max={60} value={m.level} onChange={(e) => onChange({ level: Number(e.target.value) })} /></label>
+      <label>HP (0 = automático, {npcStats({ ...m, hp: 0 }).hp})<input type="number" min={0} max={100000} step={10} value={m.hp} onChange={(e) => onChange({ hp: Number(e.target.value) })} /></label>
     </div>
     <small className="hint">{DIVISIONS[m.division].about} Trocar a divisão ajusta o anel e a função.</small>
     {other && <p className="ap-why">{RANKS[m.rank].label} é um cargo único e já é de {other}.</p>}

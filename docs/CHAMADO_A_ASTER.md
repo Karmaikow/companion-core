@@ -71,6 +71,20 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
 | Cavalaria | Labirinto | corre para o portão mais fraco |
 | Cavalaria Pesada | Trincheiras | investida que derruba, demora a repetir |
 
+### Vida e comportamento (`shared/rules/npcBattle.ts`, proposta de 2027-01-01)
+- **HP** sai da divisão, do nível (+8% cada) e da patente (+6% cada); a ficha pode fixar um valor (`military.hp`, 0 = automático).
+- **Ninguém controla NPC um a um:** cada um age pela função da ficha (tabela acima) e pela **ordem geral** (Defender, Avançar,
+  Recuar), pensada para ser do Marechal na guerra.
+- **Ferido** (`retreatAt`) recua para dentro, recupera 4% por segundo e volta com 70%. Com a cidade invadida, ninguém recua.
+- **HP zero = caído**, fora daquela luta; não morre.
+- Monstros: brigam com quem está perto (o Guarda atrai), batem no portão e, com ele no chão, vão ao cristal.
+- Barreira: 30% a menos de dano no portão por guardião, até 60%. Conserto: 0,6% da vida do portão por segundo por engenheiro.
+- **Campo de treino** (Administrador → Defesa de Áster): a batalha só na tela de quem abriu, sem gravar. 15 NPCs contra 3
+  hordas de 12, 15 e 18 costuma dar vitória com alguns caídos; a partir de 20 por horda a cidade perde. A horda usa
+  Booh, Tobbyas e Baby Ashey, porque os Fendidos ainda não têm modelo 3D.
+- Falta para a guerra de verdade: os quatro portões no mapa dos arredores, os jogadores na luta, a vida compartilhada no
+  servidor e as habilidades da Forja (`skills`), que a batalha ainda não usa.
+
 Patentes: Recruta, Soldado, Cabo, Sargento, Tenente (propostas), Capitão, Comandante de Setor e Marechal (da doutrina).
 
 ## Etapas
@@ -79,5 +93,5 @@ Patentes: Recruta, Soldado, Cabo, Sargento, Tenente (propostas), Capitão, Coman
 - [x] 3. NPCs no jogo: aparecem, andam, falam no balão, conversam entre si e abrem a conversa no clique
 - [ ] 4. Conversa no jogo, amizade e missões dadas por NPC (servidor: ação nova, teste primeiro)
 - [ ] 5. IA ajudando o ADM a escrever falas e conversas
-- [ ] 6. Batalha: as 8 funções, começando na guerra de treino
+- [ ] 6. Batalha: [x] as 8 funções, HP e campo de treino · [ ] no mapa dos arredores
 - [ ] 7. Construções dos anéis e Alto Comando

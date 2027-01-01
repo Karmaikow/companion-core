@@ -1,0 +1,271 @@
+/**
+ * A batalha dos NPCs da Defesa de Áster: vida, golpes e como cada função se comporta. Regra pura, sem rede e sem relógio:
+ * quem chama passa o tempo, e o sorteio sai da semente, então todo aparelho vê a mesma luta (ver GUERRA_DE_ASTER.md).
+ *
+ * Ninguém controla NPC um a um: cada um obedece à função da ficha (`duty`) e à ordem geral (`BattleOrder`), que um dia é
+ * do Marechal. Quem chega a zero cai ferido: sai da luta, mas não morre. Números são proposta, para ajustar jogando.
+ */
+import { mitigate } from './creatures.ts';
+import { RANKS, type Division, type NpcMilitary } from './npcs.ts';
+import { CRYSTAL_BASE_HP, warRng, type WarMonster } from './war.ts';
+
+export interface FighterStats { hp: number; atk: number; def: number; /** alcance (m) */ range: number; /** s entre golpes */ every: number; /** m/s */ speed: number }
+
+const DIVISION_STATS: Record<Division, FighterStats> = {
+  guarda: { hp: 340, atk: 20, def: 24, range: 1.7, every: 1.4, speed: 2 },
+  infantaria: { hp: 440, atk: 28, def: 28, range: 1.9, every: 2, speed: 1.7 },
+  patrulha: { hp: 190, atk: 24, def: 10, range: 11, every: 1.6, speed: 2.5 },
+  artilharia: { hp: 180, atk: 38, def: 8, range: 17, every: 4, speed: 1.5 },
+  guardioes: { hp: 200, atk: 20, def: 12, range: 9, every: 2.2, speed: 1.8 },
+  engenharia: { hp: 230, atk: 12, def: 14, range: 1.7, every: 1.8, speed: 2 },
+  cavalaria: { hp: 300, atk: 26, def: 18, range: 1.9, every: 1.3, speed: 3.4 },
+  'cavalaria-pesada': { hp: 420, atk: 34, def: 26, range: 2, every: 1.9, speed: 2.4 },
+  comando: { hp: 650, atk: 34, def: 28, range: 2, every: 1.4, speed: 2.2 },
+};
+/** Atributos de um militar: a divisão dá a base, +8% por nível (como as criaturas) e +6% por patente acima de Recruta. */
+export function npcStats(m: NpcMilitary): FighterStats {
+  const b = DIVISION_STATS[m.division], k = (1 + 0.08 * (m.level - 1)) * (1 + 0.06 * RANKS[m.rank].order);
+  return { ...b, hp: m.hp || Math.round(b.hp * k), atk: Math.round(b.atk * k), def: Math.round((b.def + (m.shield ? 8 : 0)) * k) };
+}
+const MONSTER_STATS: Record<WarMonster, FighterStats> = {
+  leve: { hp: 130, atk: 16, def: 8, range: 1.5, every: 1.3, speed: 2.1 },
+  pesado: { hp: 480, atk: 34, def: 20, range: 2, every: 2.4, speed: 1.2 },
+  distancia: { hp: 120, atk: 18, def: 6, range: 9, every: 2.2, speed: 1.6 },
+};
+export function monsterStats(kind: WarMonster, level: number): FighterStats {
+  const b = MONSTER_STATS[kind], k = 1 + 0.08 * (level - 1);
+  return { ...b, hp: Math.round(b.hp * k), atk: Math.round(b.atk * k), def: Math.round(b.def * k) };
+}
+
+/** A ordem geral: `avancar` leva a linha para fora do portão, `recuar` traz todos para dentro. */
+export type BattleOrder = 'defender' | 'avancar' | 'recuar';
+export const BATTLE_ORDERS: Record<BattleOrder, string> = { defender: 'Defender', avancar: 'Avançar', recuar: 'Recuar' };
+/** O que o lutador está fazendo (o que se lê na tela). */
+export type FighterMood = 'posto' | 'andando' | 'lutando' | 'protegendo' | 'recuando' | 'curando' | 'reparando' | 'barreira' | 'investida' | 'caido';
+export const MOOD_LABEL: Record<FighterMood, string> = {
+  posto: 'no posto', andando: 'indo ao posto', lutando: 'lutando', protegendo: 'protegendo um ferido', recuando: 'recuando', curando: 'se recuperando',
+  reparando: 'consertando o portão', barreira: 'mantendo a barreira', investida: 'na investida', caido: 'caído',
+};
+
+export interface Fighter extends FighterStats {
+  id: string; side: 'aster' | 'horda'; x: number; z: number; yaw: number; max: number;
+  mood: FighterMood; moving: boolean;
+  /** s até poder golpear, até poder investir e atordoado */
+  wait: number; charge: number; stun: number;
+  /** momento do último golpe (s da batalha) */
+  struck: number;
+  home: { x: number; z: number };
+  mil?: NpcMilitary; kind?: WarMonster;
+}
+export type BattleEvent =
+  | { kind: 'golpe'; from: string; to: string; damage: number; far: boolean }
+  | { kind: 'queda'; id: string } | { kind: 'investida'; id: string } | { kind: 'grito'; id: string; text: string }
+  | { kind: 'horda'; index: number } | { kind: 'portao' };
+/** O portão fica em (0, 0); +z é para fora, de onde a horda vem; a muralha é a linha z = 0. */
+export interface Battle {
+  t: number; order: BattleOrder; fighters: Fighter[];
+  gate: { hp: number; max: number }; crystal: { hp: number; max: number; z: number };
+  waves: { at: number; kinds: WarMonster[]; level: number }[]; next: number;
+  /** o que aconteceu no último passo */
+  events: BattleEvent[]; rnd: () => number; result: 'vitoria' | 'derrota' | null;
+}
+
+const GATE_HALF = 2.2, REST_Z = -6, TAUNT_R = 7, AGGRO_R = 6;
+/** cada guardião tira 30% do dano do portão, até 60% */
+const BARRIER = 0.3, BARRIER_MAX = 0.6, BARRIER_R = 9;
+/** conserto por engenheiro: fração da vida do portão por segundo */
+const REPAIR = 0.006, CHARGE_EVERY = 9, CHARGE_R = 13, REST_HEAL = 0.04;
+/** quanto da vida cheia faz o ferido voltar ao posto */
+const BACK_AT = 0.7;
+
+/** posto de cada função: linha (z) e largura entre vizinhos */
+const LINE: Record<NpcMilitary['duty'], { z: number; gap: number }> = {
+  segurar: { z: 3, gap: 1.7 }, proteger: { z: 6, gap: 2.2 }, reconhecer: { z: 11, gap: 3.5 }, bombardear: { z: -4, gap: 2.5 },
+  barreira: { z: -2.5, gap: 2 }, reparar: { z: 1.1, gap: 2.6 }, reforcar: { z: 5, gap: 4 }, romper: { z: 8, gap: 3 },
+};
+
+export function newBattle(opts: { seed: number; units: readonly { id: string; mil: NpcMilitary }[]; waves: Battle['waves']; gateHp: number; crystalHp?: number }): Battle {
+  const seats = new Map<string, number>(), total = new Map<string, number>();
+  for (const u of opts.units) total.set(u.mil.duty, (total.get(u.mil.duty) ?? 0) + 1);
+  const fighters = opts.units.map(({ id, mil }): Fighter => {
+    const i = seats.get(mil.duty) ?? 0, l = LINE[mil.duty], per = 8, row = Math.floor(i / per), inRow = Math.min(per, total.get(mil.duty)! - row * per);
+    seats.set(mil.duty, i + 1);
+    const home = { x: (i % per - (inRow - 1) / 2) * l.gap, z: l.z + row * 1.5 * Math.sign(l.z) };
+    const s = npcStats(mil);
+    return { ...s, id, side: 'aster', max: s.hp, ...home, yaw: 0, mood: 'posto', moving: false, wait: 0, charge: 0, stun: 0, struck: -99, home, mil };
+  });
+  const crystal = opts.crystalHp ?? CRYSTAL_BASE_HP;
+  return { t: 0, order: 'defender', fighters, gate: { hp: opts.gateHp, max: opts.gateHp }, crystal: { hp: crystal, max: crystal, z: -16 }, waves: [...opts.waves], next: 0, events: [], rnd: warRng(opts.seed), result: null };
+}
+
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const nearest = (f: { x: number; z: number }, list: readonly Fighter[], r = Infinity): Fighter | null => {
+  let best: Fighter | null = null, d = r;
+  for (const o of list) { const k = dist(f, o); if (k < d) { d = k; best = o; } }
+  return best;
+};
+
+/** Um passo da batalha (`dt` em s; usar passos iguais, ~0,1). Altera e devolve a mesma batalha. */
+export function stepBattle(b: Battle, dt: number): Battle {
+  b.events = [];
+  if (b.result) return b;
+  b.t += dt;
+  while (b.next < b.waves.length && b.t >= b.waves[b.next].at) {
+    const w = b.waves[b.next], i = b.next++;
+    w.kinds.forEach((kind, k) => {
+      const s = monsterStats(kind, w.level), x = (b.rnd() - 0.5) * 22, z = 26 + b.rnd() * 9;
+      b.fighters.push({ ...s, id: `m${i}-${k}`, side: 'horda', max: s.hp, x, z, yaw: Math.PI, mood: 'andando', moving: true, wait: b.rnd(), charge: 0, stun: 0, struck: -99, home: { x: 0, z: 0 }, kind });
+    });
+    b.events.push({ kind: 'horda', index: i });
+  }
+  const aster = b.fighters.filter((f) => f.side === 'aster' && f.hp > 0), horde = b.fighters.filter((f) => f.side === 'horda' && f.hp > 0);
+  for (const f of b.fighters) {
+    f.wait = Math.max(0, f.wait - dt); f.charge = Math.max(0, f.charge - dt); f.stun = Math.max(0, f.stun - dt); f.moving = false;
+    if (f.hp <= 0 || f.stun > 0) continue;
+    if (f.side === 'aster') soldier(b, f, aster, horde, dt); else monster(b, f, aster, dt);
+  }
+  // ninguém ocupa o lugar do outro
+  const live = b.fighters.filter((f) => f.hp > 0);
+  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+    const p = live[i], q = live[j], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), want = 0.9;
+    if (d >= want) continue;
+    const ux = d > 1e-3 ? dx / d : 1, uz = d > 1e-3 ? dz / d : 0, push = (want - d) * 0.25;
+    for (const [o, s] of [[p, -1], [q, 1]] as const) { const was = o.z; o.x += ux * push * s; o.z += uz * push * s; if (was > 0 !== o.z > 0) o.z = was; }
+  }
+  if (b.crystal.hp <= 0) b.result = 'derrota';
+  else if (b.next >= b.waves.length && !b.fighters.some((f) => f.side === 'horda' && f.hp > 0)) b.result = 'vitoria';
+  if (b.result) for (const f of live) { f.moving = false; f.mood = 'posto'; }
+  return b;
+}
+
+/** Anda até o ponto; para trocar de lado da muralha, passa pelo portão. Devolve se chegou. */
+function walk(f: Fighter, to: { x: number; z: number }, dt: number, stop = 0.15, speed = f.speed): boolean {
+  let tx = to.x, tz = to.z, end = stop;
+  if ((f.z > 0) !== (tz > 0) && Math.abs(f.x) > GATE_HALF * 0.6) { tx = Math.sign(f.x) * GATE_HALF * 0.3; tz = f.z > 0 ? 0.6 : -0.6; end = 0; }
+  const dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz);
+  if (d <= Math.max(end, 1e-3)) return end === stop;
+  const s = Math.min(d, speed * dt);
+  f.x += (dx / d) * s; f.z += (dz / d) * s; f.yaw = Math.atan2(dx, dz); f.moving = true;
+  return false;
+}
+function hurt(b: Battle, from: Fighter, to: Fighter, mult = 1) {
+  const damage = Math.max(1, Math.round(mitigate(from.atk * mult, to.def) * (0.9 + b.rnd() * 0.2)));
+  to.hp = Math.max(0, to.hp - damage);
+  b.events.push({ kind: 'golpe', from: from.id, to: to.id, damage, far: from.range > 3 });
+  if (to.hp <= 0) { to.mood = 'caido'; to.moving = false; b.events.push({ kind: 'queda', id: to.id }); }
+}
+/** Encara e golpeia, se já pode. `splash`: raio do dano em volta do alvo. */
+function strike(b: Battle, f: Fighter, t: Fighter, near: readonly Fighter[], splash = 0, mult = 1) {
+  f.yaw = Math.atan2(t.x - f.x, t.z - f.z); f.mood = 'lutando';
+  if (f.wait > 0) return;
+  f.wait = f.every; f.struck = b.t;
+  const hit = splash ? near.filter((o) => o.hp > 0 && dist(o, t) <= splash) : [t];
+  for (const o of hit) hurt(b, f, o, o === t ? mult : mult * 0.6);
+  cry(b, f, 0.06);
+}
+function cry(b: Battle, f: Fighter, chance: number) {
+  const c = f.mil?.cries;
+  if (c?.length && b.rnd() < chance) b.events.push({ kind: 'grito', id: f.id, text: c[Math.floor(b.rnd() * c.length)] });
+}
+
+function soldier(b: Battle, f: Fighter, aster: readonly Fighter[], horde: readonly Fighter[], dt: number) {
+  const m = f.mil!, gateUp = b.gate.hp > 0, foes = horde.filter((o) => o.hp > 0), inside = !gateUp && foes.some((o) => o.z < 0);
+  // ferido: volta para dentro, recupera e retorna. Com a cidade invadida ninguém recua: é a última linha.
+  const tired = f.mood === 'recuando' || f.mood === 'curando';
+  if (!inside && ((m.retreatAt > 0 && f.hp / f.max <= m.retreatAt) || (tired && f.hp / f.max < BACK_AT))) {
+    if (!tired) cry(b, f, 1);
+    if (f.z < -4 || walk(f, { x: f.home.x * 0.6, z: REST_Z }, dt)) { f.mood = 'curando'; f.hp = Math.min(f.max, f.hp + f.max * REST_HEAL * dt); } else f.mood = 'recuando';
+    return;
+  }
+  const back = m.duty === 'bombardear' || m.duty === 'barreira';
+  const post = b.order === 'recuar' ? { x: f.home.x, z: back ? f.home.z : -Math.abs(f.home.z) * 0.4 - 1.5 } : b.order === 'avancar' && !back && m.duty !== 'reparar' ? { x: f.home.x, z: f.home.z + 7 } : f.home;
+  const hold = () => { if (walk(f, post, dt)) { f.mood = 'posto'; f.yaw = 0; } else f.mood = 'andando'; };
+  /** pode sair atrás de alguém até `leash` do posto */
+  const chase = (t: Fighter | null, leash: number) => {
+    if (!t || (!inside && dist(t, post) > leash + f.range)) return false;
+    if (dist(f, t) <= f.range) { strike(b, f, t, foes); return true; }
+    f.mood = 'lutando'; walk(f, t, dt, f.range * 0.9); return true;
+  };
+  const foe = nearest(f, foes), leash = b.order === 'recuar' ? 1.5 : 5;
+
+  switch (m.duty) {
+    case 'reparar':
+      if (gateUp && b.gate.hp < b.gate.max && b.order !== 'recuar') {
+        if (walk(f, { x: f.home.x, z: 1.1 }, dt)) { f.mood = 'reparando'; f.yaw = Math.PI; b.gate.hp = Math.min(b.gate.max, b.gate.hp + b.gate.max * REPAIR * dt); } else f.mood = 'andando';
+        return;
+      }
+      if (inside && chase(foe, leash)) return;
+      return hold();
+    case 'barreira':
+      if (foe && dist(f, foe) <= f.range) return strike(b, f, foe, foes);
+      if (inside && chase(foe, leash)) return;
+      hold(); if (!f.moving && gateUp && foes.length) f.mood = 'barreira';
+      return;
+    case 'bombardear': {
+      // de perto a máquina não atira: o alvo é o primeiro além da distância mínima
+      const t = nearest(f, foes.filter((o) => dist(o, f) > 4), f.range);
+      if (t && !f.moving) return strike(b, f, t, foes, 2.6);
+      return hold();
+    }
+    case 'reconhecer':
+      // atira de longe e cede terreno até o portão
+      if (foe && dist(f, foe) < 4.5 && f.z > 1.5 && !inside) { f.mood = 'recuando' as FighterMood; walk(f, { x: f.x * 0.9, z: Math.max(1.2, f.z - 3) }, dt); f.mood = 'lutando'; if (f.wait <= 0) strike(b, f, foe, foes); return; }
+      if (foe && dist(f, foe) <= f.range) return strike(b, f, foe, foes);
+      if (inside && chase(foe, leash)) return;
+      return hold();
+    case 'proteger': {
+      const hurtOne = aster.filter((o) => o !== f && o.hp > 0 && o.hp / o.max < 0.6 && dist(o, f) < 12 && o.mood !== 'curando').sort((p, q) => p.hp / p.max - q.hp / q.max)[0];
+      const threat = hurtOne && nearest(hurtOne, foes, 6);
+      if (hurtOne && threat && b.order !== 'recuar') {
+        const d = Math.max(0.1, dist(hurtOne, threat)), k = Math.min(1.3, d * 0.6) / d;
+        if (dist(f, threat) <= f.range) { strike(b, f, threat, foes); f.mood = 'protegendo'; return; }
+        walk(f, { x: hurtOne.x + (threat.x - hurtOne.x) * k, z: hurtOne.z + (threat.z - hurtOne.z) * k }, dt); f.mood = 'protegendo'; return;
+      }
+      if (chase(foe, leash)) return;
+      return hold();
+    }
+    case 'romper': {
+      const t = f.charge <= 0 && b.order !== 'recuar' ? nearest(f, foes, CHARGE_R) : null;
+      if (f.mood === 'investida' || (t && dist(f, t) > 3)) {
+        const aim = t ?? foe;
+        if (!aim) return hold();
+        if (f.mood !== 'investida') { f.mood = 'investida'; b.events.push({ kind: 'investida', id: f.id }); cry(b, f, 0.5); }
+        if (dist(f, aim) > f.range) { walk(f, aim, dt, f.range * 0.8, f.speed * 2.6); f.mood = 'investida'; return; }
+        f.wait = 0; strike(b, f, aim, foes, 2.4, 1.8); f.charge = CHARGE_EVERY;
+        for (const o of foes) if (dist(o, aim) <= 2.4) o.stun = 1.5;
+        return;
+      }
+      if (chase(foe, leash)) return;
+      return hold();
+    }
+    case 'reforcar': {
+      // vai a quem está mais perto de entrar
+      const t = foes.reduce<Fighter | null>((p, o) => (o.z < 13 && (!p || o.z < p.z) ? o : p), null);
+      if (b.order !== 'recuar' && t) { if (dist(f, t) <= f.range) strike(b, f, t, foes); else { f.mood = 'lutando'; walk(f, t, dt, f.range * 0.9); } return; }
+      if (chase(foe, leash)) return;
+      return hold();
+    }
+    default:
+      if (chase(foe, leash)) return;
+      return hold();
+  }
+}
+
+function monster(b: Battle, f: Fighter, aster: readonly Fighter[], dt: number) {
+  const gateUp = b.gate.hp > 0;
+  // com o portão de pé, quem está do outro lado da muralha está a salvo (menos de quem atira)
+  const seen = aster.filter((o) => o.hp > 0 && (!gateUp || (f.z > 0) === (o.z > 0) || f.range > 3));
+  // quem segura o portão chama a briga para si
+  const t = nearest(f, seen.filter((o) => o.mil!.duty === 'segurar'), TAUNT_R) ?? nearest(f, seen, Math.max(AGGRO_R, f.range));
+  if (t) { if (dist(f, t) <= f.range) strike(b, f, t, aster); else { f.mood = 'lutando'; walk(f, t, dt, f.range * 0.9); } return; }
+  const goal = gateUp ? { x: Math.max(-GATE_HALF, Math.min(GATE_HALF, f.x)), z: 0.3 } : { x: 0, z: b.crystal.z };
+  if (dist(f, goal) > f.range + (gateUp ? 0 : 0.8)) { f.mood = 'andando'; walk(f, goal, dt, f.range * 0.8); return; }
+  f.mood = 'lutando'; f.yaw = Math.atan2(goal.x - f.x, goal.z - f.z);
+  if (f.wait > 0) return;
+  f.wait = f.every; f.struck = b.t;
+  if (!gateUp) { b.crystal.hp = Math.max(0, b.crystal.hp - f.atk); return; }
+  b.gate.hp = Math.max(0, b.gate.hp - f.atk * (1 - barrier(b)));
+  if (b.gate.hp <= 0) b.events.push({ kind: 'portao' });
+}
+/** Quanto do dano no portão a barreira segura agora (0 a 0,6). */
+export const barrier = (b: Battle) => Math.min(BARRIER_MAX, BARRIER * b.fighters.filter((f) => f.hp > 0 && f.mil?.duty === 'barreira' && f.mood !== 'recuando' && f.mood !== 'curando' && Math.hypot(f.x, f.z) < BARRIER_R).length);

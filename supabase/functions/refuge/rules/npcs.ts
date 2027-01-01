@@ -168,6 +168,8 @@ export interface NpcMilitary {
   sector: GateId | null;
   /** nível de combate */
   level: number;
+  /** vida fixada à mão; 0 = a da divisão, no nível e na patente (npcBattle.ts) */
+  hp: number;
   /** recua para o anel de dentro com esta fração da vida (0 = nunca) */
   retreatAt: number;
   /** gritos de batalha */
@@ -213,7 +215,7 @@ function cleanMilitary(v: unknown): NpcMilitary {
     division, rank: pick(m.rank, RANKS, 'soldado'), weapon: pick(m.weapon, WEAPON_SET, 'espada'), shield: m.shield === true,
     skills: slugList(m.skills, NPC_LIMITS.skills), duty: pick(m.duty, BATTLE_DUTIES, d.duty), ring: pick(m.ring, DEFENSE_RINGS, d.ring),
     sector: GATE_IDS.includes(m.sector as GateId) ? (m.sector as GateId) : null,
-    level: Math.round(num(m.level, 1, 60, 10)), retreatAt: num(m.retreatAt, 0, 0.9, 0.2), cries: texts(m.cries, NPC_LIMITS.cries, 100),
+    level: Math.round(num(m.level, 1, 60, 10)), hp: Math.round(num(m.hp, 0, 100_000, 0)), retreatAt: num(m.retreatAt, 0, 0.9, 0.2), cries: texts(m.cries, NPC_LIMITS.cries, 100),
   };
 }
 

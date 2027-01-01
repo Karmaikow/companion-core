@@ -190,6 +190,9 @@ export class Crowd {
   }
   /** O modelo já dá para desenhar em tropa? (pede, se ainda não pediu) */
   ready(files: WalkerFiles) { return !!this.of(files).troop.ready; }
+  /** duração de um clipe (s) e se o modelo o tem; antes de carregar, 0,6 s e não */
+  seconds(files: WalkerFiles, clip: string) { return this.of(files).troop.ready?.clips.get(clip)?.seconds ?? 0.6; }
+  has(files: WalkerFiles, clip: string) { return !!this.of(files).troop.ready?.clips.has(clip); }
   /** m/s em que o andar não patina, por metro de altura */
   walk(files: WalkerFiles) { return this.of(files).troop.ready?.walk ?? 0.7; }
   update(members: Iterable<CrowdMember>, frustum: THREE.Frustum) {
