@@ -374,6 +374,16 @@ const gateMarker = (g: GateId): CityMarker => ({ id: 'portao-' + g, kind: 'porta
 /** Casa dos Ecos: missões de coleta, refino e a mochila. Posição padrão perto da praça, até o ADM pôr na porta do prédio. */
 export const ECOS_HOUSE_MARKER: CityMarker = { id: 'casa-dos-ecos', kind: 'ecos', name: 'Casa dos Ecos', x: 16, z: 12, rot: 0, show: 'ambos' };
 
+/**
+ * Bar e Hotel: o prédio é montado pelo cliente (`cityPlan.ts`) até o ADM pôr um modelo próprio no lugar. O marcador fica
+ * na porta; se não existir, ou se ficou esquecido no meio da praça, vale o daqui.
+ */
+export const BAR_BUILDING = { x: 14.5, z: 38 }, HOTEL_BUILDING = { x: 38, z: 14.8 };
+export const BAR_MARKER: CityMarker = { id: 'bar', kind: 'bar', name: 'Bar', x: 5.8, z: 38, rot: 0, show: 'ambos' };
+export const HOTEL_MARKER: CityMarker = { id: 'hotel', kind: 'hotel', name: 'Hotel', x: 38, z: 5.8, rot: 0, show: 'ambos' };
+/** marcador mais perto do centro que isto (m) ficou onde foi criado: ninguém o posicionou */
+const UNPLACED_R = 3;
+
 export const DEFAULT_CITY_LAYOUT: CityLayout = {
   version: 1,
   name: 'Áster',
@@ -433,11 +443,14 @@ export function sanitizeCityLayout(input: unknown): CityLayout {
     if (m.kind === 'escola') out.school = CITY_SCHOOL_IDS.includes(m.school as CitySchool) ? m.school : 'forja';
     if (m.kind === 'cristal') out.y = num(m.y, 0, 300, CRYSTAL_Y);
     if (m.kind === 'loja') out.shop = SHOP_KIND_IDS.includes(m.shop as ShopKind) ? m.shop : 'pocoes';
+    const door = m.kind === 'bar' ? BAR_MARKER : m.kind === 'hotel' ? HOTEL_MARKER : null;
+    if (door && Math.hypot(out.x, out.z) < UNPLACED_R) { out.x = door.x; out.z = door.z; }
     markers.push(out);
   }
   // toda cidade precisa das quatro saídas e da Casa dos Ecos (o ADM move o marcador para a porta do prédio)
   for (const g of GATE_IDS) if (!markers.some((m) => m.kind === 'portao' && m.gate === g)) markers.push(gateMarker(g));
   if (!markers.some((m) => m.kind === 'ecos')) markers.push(ECOS_HOUSE_MARKER);
+  for (const d of [BAR_MARKER, HOTEL_MARKER]) if (!markers.some((m) => m.kind === d.kind)) markers.push({ ...d, id: uniq(d.id, d.id) });
   const e = (d.exterior ?? {}) as Partial<CityLayout['exterior']>;
   const gr = (d.ground ?? {}) as Partial<CityLayout['ground']>;
   const w = (d.wall ?? {}) as Partial<CityWall>;

@@ -71,7 +71,7 @@ const CITY_ICON: Record<CityMarkerKind, MapIcon> = { portao: 'portao', chegada: 
 const SHOP: Record<string, { icon: MapIcon; note: string }> = {
   pocoes: { icon: 'frasco', note: 'Poções e comidas' }, equipamentos: { icon: 'escudo', note: 'Ferramentas de trabalho' }, rotacao: { icon: 'balanca', note: 'O estoque muda com o tempo' },
 };
-/** Marcador deixado no centro sem posicionar (o Bar, por exemplo) cairia em cima da Torre: fica fora do mapa. */
+/** Marcador deixado no centro sem posicionar cairia em cima da Torre: fica fora do mapa. */
 const UNPLACED_R = 3;
 export function cityPlaces(layout: CityLayout, state: CityState): MapPlace[] {
   const seen = layout.markers.filter((m) => visibleIn(m.show, state) && m.kind !== 'chegada');

@@ -21,6 +21,8 @@ import { SHOP_KINDS, SHOP_KIND_IDS, CITY_SCHOOLS, CITY_SCHOOL_IDS, CRYSTAL_Y, ty
 import { supabase } from '../backend/online';
 import { StudioActions, useAdminDirty } from './adminKit';
 import { AssetBoundary, Sky } from '../scene/Biome';
+import { CityDecor, CityHouses } from '../scene/CityDecor';
+import { isHouse, planCity } from '../scene/cityPlan';
 import { CityGround, InnerWall, MarkerView, OutskirtsView } from '../scene/AsterScene';
 
 const SLUG = 'aster', FOLDER = 'city/aster';
@@ -277,6 +279,11 @@ export function CityStudio() {
 
   // antes do return de carregamento: hooks sempre na mesma ordem
   useAdminDirty(!!layout && JSON.stringify(layout) !== saved);
+  const plan = useMemo(() => (layout ? planCity(layout, state) : null), [layout, state]);
+  const { kept, extras } = useMemo(() => {
+    const mine = new Set(layout?.pieces.map((p) => p.id)), kept = new Set((plan?.houses ?? []).filter((h) => mine.has(h.id)).map((h) => h.id));
+    return { kept, extras: (plan?.houses ?? []).filter((h) => !kept.has(h.id)) };
+  }, [layout, plan]);
   if (!layout) return <p className="empty">Abrindo o Estúdio da Cidade…</p>;
   const dirty = JSON.stringify(layout) !== saved;
   const piece = sel?.kind === 'piece' ? layout.pieces.find((p) => p.id === sel.id) : undefined;
@@ -425,11 +432,13 @@ export function CityStudio() {
             {view === 'cidade' ? (
               <>
                 <CityGround layout={layout} walkable={false} />
+                {/* o que o jogo monta sozinho em volta das peças (não se edita aqui) */}
+                {plan && <Suspense fallback={null}><CityDecor plan={plan} dead={dead} walkable={false} /><CityHouses houses={extras} dead={dead} /></Suspense>}
                 {!wallCount && <InnerWall layout={layout} dead={dead} />}
                 <Grid position={[0, 0.03, 0]} args={[260, 260]} cellSize={1} sectionSize={10} cellColor="#6f6a5f" sectionColor="#3d3a35" fadeDistance={260} infiniteGrid={false} />
                 <GuideRing r={CITY_R} color="#9fd8ff" />
                 {layout.pieces.map((p) => (
-                  <EditablePiece key={p.id} p={p} selected={sel?.id === p.id} ghost={!visibleIn(p.show, state)} register={register} box={boxes.current.get(p.url)}
+                  <EditablePiece key={p.id} p={p} selected={sel?.id === p.id} ghost={!visibleIn(p.show, state) || (isHouse(p) && !kept.has(p.id))} register={register} box={boxes.current.get(p.url)}
                     onSelect={(id) => setSel({ kind: 'piece', id })} onBox={onBox} />
                 ))}
                 {layout.markers.filter((m) => visibleIn(m.show, state) || sel?.id === m.id).map((m) => (

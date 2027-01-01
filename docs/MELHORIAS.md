@@ -18,7 +18,9 @@ Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi c
 ## Mundo
 - [ ] **Terminar a zona de combate** antes da cidade. *Hoje:* há relevo, fosso e pontes; o que falta está em
   `GUERRA_DE_ASTER.md` (fases A a F, nenhuma marcada).
-- [ ] **Terminar as estruturas da cidade.** *Hoje:* muralha, ruas, 23 casas iguais e 8 prédios. O Bar tem marcador e não tem prédio.
+- [x] **Terminar as estruturas da cidade** (2027-01-01, branch `cidade-estruturas`): ruas calçadas, pé da Torre com espelho d'água, arcos,
+  lampiões de cristal, canteiros, feirinha, casas de telhados variados, Bar e Hotel. Ver "Estruturas de Áster" em
+  `ARQUITETURA.md`. Falta: painel do Bar, do Hotel e da Guilda (hoje são só os prédios) e ver num celular de verdade.
 - [ ] **Texturas da cidade.** Chão da cidade feito (2026-12-31): calçada em volta dos prédios, terra com capim e
   praça de lajes. O chão dos arredores continua liso.
 - [ ] **Sombras e efeitos de imagem.** Feito na cidade (2026-12-31): sombra de contato ao pé dos prédios e sombra do sol até 24 m
@@ -29,7 +31,7 @@ Pedidos da criadora do jogo (2026-12-30). Marcar `[x]` ao publicar. "Hoje" foi c
   ferramenta presa certo na mão; o material voa até a Companion. Ver "O golpe da coleta" em `ECOS_DA_TERRA.md`.
 - [x] **Melhor forma de rig e de criar 3D** (2026-12-31, branch `rig-pele`): continua malha do gerador + Mesh2Motion, agora com
   conserto da pele (cabelo e roupa presos aos braços). Ver `autorig-companions.md`. Vale também para os
-  bichos (rabo, asa, pelo). Os dois Tobbyas Von já usam o modelo corrigido. Falta: trocar o da Mayuna.
+  bichos (rabo, asa, pelo). A Mayuna, o MVP e os dois Tobbyas Von já usam o modelo corrigido.
 
 ## Achado em teste
 - [ ] Engasgos de até 3,7 s ao trocar de mapa.
