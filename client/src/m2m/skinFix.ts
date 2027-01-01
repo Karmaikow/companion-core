@@ -7,7 +7,7 @@
  * Só pesos e índices de osso mudam: malha, textura, esqueleto e animações ficam como estavam. Os bichos têm a própria
  * regra (`creatureSkin.ts`), que também pode levar as juntas do rabo para dentro do rabo.
  */
-import { refitOpenArms } from './armorFit';
+import { bodyBesideArms, refitArmor } from './armorFit';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -26,12 +26,14 @@ export interface SkinInput {
   joints: ArrayLike<number>;
   weights: ArrayLike<number>;
   bones: { name: string; at: THREE.Vector3 }[];
+  /** o ponto é do corpo, e não do braço que passa ao lado (ver armorFit) */
+  body?: ((x: number, y: number) => boolean) | null;
 }
 
 type Weights = Map<number, number>;
 
 /** Pesos novos, ou `null` se o esqueleto não é o humano do Mesh2Motion. `loosened` = pontos que soltaram de um membro. */
-export function fixSkinWeights({ positions, index, joints, weights, bones }: SkinInput): { joints: Uint16Array; weights: Float32Array; loosened: number } | null {
+export function fixSkinWeights({ positions, index, joints, weights, bones, body }: SkinInput): { joints: Uint16Array; weights: Float32Array; loosened: number } | null {
   const id = new Map(bones.map((b, i) => [b.name, i]));
   const at = (name: string) => bones[id.get(name) ?? -1]?.at;
   if (![...TRUNK, 'foot_l', 'hand_l', 'hand_r'].every((n) => id.has(n))) return null;
@@ -40,12 +42,12 @@ export function fixSkinWeights({ positions, index, joints, weights, bones }: Ski
   const n = positions.length / 3;
 
   // membro → trecho (osso até a próxima junta) e alcance
-  const limbs = new Map<number, { line: THREE.Line3; reach: number }>();
+  const limbs = new Map<number, { line: THREE.Line3; reach: number; arm: boolean }>();
   bones.forEach((b, i) => {
     const m = /^([a-z]+)(_\d+)?_([lr])$/.exec(b.name);
     if (!m || !(m[1] in REACH)) return;
     const next = m[2] ? `${m[1]}_${String(Number(m[2].slice(1)) + 1).padStart(2, '0')}_${m[3]}` : `${NEXT[m[1]]}_${m[3]}`;
-    limbs.set(i, { line: new THREE.Line3(b.at, at(next) ?? b.at), reach: REACH[m[1]] * tall });
+    limbs.set(i, { line: new THREE.Line3(b.at, at(next) ?? b.at), reach: REACH[m[1]] * tall, arm: !/^(thigh|calf|clavicle)$/.test(m[1]) });
   });
 
   const trunk = TRUNK.map((name) => ({ bone: id.get(name)!, h: at(name)!.dot(up) }));
@@ -69,10 +71,11 @@ export function fixSkinWeights({ positions, index, joints, weights, bones }: Ski
     p.fromArray(positions as number[], i * 3);
     const w: Weights = new Map();
     let lost = 0;
+    const trunkPoint = body?.(p.x, p.y) ?? false;
     for (let c = 0; c < 4; c++) {
       const bone = joints[i * 4 + c], x = weights[i * 4 + c], limb = limbs.get(bone);
       if (!(x > 0)) continue;
-      const far = limb && (limb.line.distanceSq() > 0 ? limb.line.closestPointToPoint(p, true, near) : near.copy(limb.line.start)).distanceTo(p) > limb.reach;
+      const far = limb && ((limb.arm && trunkPoint) || (limb.line.distanceSq() > 0 ? limb.line.closestPointToPoint(p, true, near) : near.copy(limb.line.start)).distanceTo(p) > limb.reach);
       if (far) lost += x; else give(w, bone, x);
     }
     if (lost > 0) {
@@ -248,7 +251,7 @@ export async function fixRigSkin(file: File): Promise<{ file: File; loosened: nu
     const list = m.skeleton.bones;
     const bones = list.map((b, i) => ({ name: b.name, parent: list.indexOf(b.parent as THREE.Bone), at: new THREE.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[i].clone().invert()) }));
     const input = { positions, index: g.index?.array ?? Uint32Array.from({ length: pos.count }, (_, i) => i), joints, weights, bones };
-    let r = fixSkinWeights(input);
+    let r = fixSkinWeights({ ...input, body: meshes.length === 1 ? bodyBesideArms(positions, input.index) : null });
     if (!r) {
       const c = fixCreatureWeights(input);
       if (c?.moved.size) {
@@ -268,7 +271,7 @@ export async function fixRigSkin(file: File): Promise<{ file: File; loosened: nu
 }
 
 /**
- * Encaixe humano que errou os ombros (armadura de braços abertos, ver armorFit): devolve o mesmo arquivo com as juntas no
+ * Encaixe humano que errou os ombros (armadura, ver armorFit): devolve o mesmo arquivo com as juntas no
  * lugar e a caixa do corpo, para o editor ligar a pele de novo com este esqueleto. null = o encaixe já estava bom.
  */
 export async function refitHumanRig(file: File): Promise<{ file: File; box: number[] } | null> {
@@ -282,7 +285,7 @@ export async function refitHumanRig(file: File): Promise<{ file: File; box: numb
   const m = meshes[0], pos = m.geometry.getAttribute('position'), positions = new Float32Array(pos.count * 3), v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(m.bindMatrix).toArray(positions, i * 3);
   const at = new Map(m.skeleton.bones.map((b, i) => [b.name, new THREE.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[i].clone().invert())]));
-  const fit = refitOpenArms(positions, at);
+  const fit = refitArmor(positions, at, m.geometry.index?.array ?? Uint32Array.from({ length: pos.count }, (_, i) => i));
   if (!fit) return null;
   const moved = new Map<number, THREE.Vector3>();
   m.skeleton.bones.forEach((b, i) => { const to = fit.get(b.name); if (to) moved.set(i, to); });

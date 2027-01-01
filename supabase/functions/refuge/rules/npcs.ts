@@ -68,6 +68,23 @@ export interface NpcPlace {
   minutes: number; pause: number; chance: number;
 }
 
+/**
+ * O que o NPC leva no corpo: cada coisa é um .GLB à parte, preso no osso (ver scene/npcGear.ts). `size` = tamanho num corpo
+ * de 1 m; `hold` = onde a mão segura, de baixo (0) para cima (1) do objeto de pé; `flip` = o arquivo vem com a ponta para
+ * baixo (as espadas do Tripo); `back` = quanto afasta das costas.
+ */
+export type NpcGearKind = 'espada' | 'martelo' | 'lanca' | 'cajado' | 'arco' | 'escudo' | 'mochila';
+export const NPC_GEAR: Record<NpcGearKind, { label: string; bone: 'mao_direita' | 'mao_esquerda' | 'peito'; size: number; hold: number; flip: boolean; back: number }> = {
+  espada: { label: 'Espada', bone: 'mao_direita', size: 0.75, hold: 0.1, flip: true, back: 0 },
+  martelo: { label: 'Martelo, maça ou machado', bone: 'mao_direita', size: 0.65, hold: 0.33, flip: false, back: 0 },
+  lanca: { label: 'Lança', bone: 'mao_direita', size: 1.3, hold: 0.4, flip: false, back: 0 },
+  cajado: { label: 'Cajado', bone: 'mao_direita', size: 1.05, hold: 0.45, flip: false, back: 0 },
+  arco: { label: 'Arco', bone: 'mao_esquerda', size: 0.8, hold: 0.5, flip: false, back: 0 },
+  escudo: { label: 'Escudo', bone: 'mao_esquerda', size: 0.5, hold: 0.5, flip: false, back: 0 },
+  mochila: { label: 'Mochila ou aljava', bone: 'peito', size: 0.36, hold: 0.5, flip: false, back: 0.16 },
+};
+export interface NpcGear { kind: NpcGearKind; url: string; path?: string; size: number; hold: number; flip: boolean }
+
 export interface NpcDef {
   slug: string;
   name: string;
@@ -85,6 +102,8 @@ export interface NpcDef {
   /** altura em metros (um Companion tem 1 m) */
   size: number;
   model?: { url: string; path?: string; anims?: { url: string; path?: string } };
+  /** arma, escudo, mochila: um por osso */
+  gear: NpcGear[];
   /** só quem serve na Defesa de Áster */
   military?: NpcMilitary;
 }
@@ -220,6 +239,12 @@ export function sanitizeNpc(input: unknown): NpcDef | null {
   const actions: NpcDef['actions'] = {};
   for (const k of Object.keys(NPC_ACTIONS) as NpcAction[]) { const w = Math.round(num(n.actions?.[k], 0, 5, 0)); if (w) actions[k] = w; }
   const body = file(n.model), anims = file(n.model?.anims);
+  const gear: NpcGear[] = [];
+  for (const raw of arr(n.gear)) {
+    const g = (raw ?? {}) as Partial<NpcGear>, f = file(g), kind = typeof g.kind === 'string' && Object.hasOwn(NPC_GEAR, g.kind) ? g.kind : null;
+    if (!f || !kind || gear.some((o) => NPC_GEAR[o.kind].bone === NPC_GEAR[kind].bone)) continue;
+    gear.push({ kind, ...f, size: num(g.size, 0.1, 2.5, NPC_GEAR[kind].size), hold: num(g.hold, 0, 1, NPC_GEAR[kind].hold), flip: typeof g.flip === 'boolean' ? g.flip : NPC_GEAR[kind].flip });
+  }
   return {
     slug: n.slug, name, race: clampText(n.race, 40).trim(), title: clampText(n.title, 60).trim(),
     lore: { about: clampText(lore.about, 600), question: clampText(lore.question, 160), secret: clampText(lore.secret, 1200), need: Math.round(num(lore.need, 0, NPC_LIMITS.bond, 3)) },
@@ -233,7 +258,7 @@ export function sanitizeNpc(input: unknown): NpcDef | null {
       stay: pick(p.stay, NPC_STAYS, 'area'), phases: keys(p.phases, DAY_PHASES), weather: keys(p.weather, WEATHER_SET),
       minutes: Math.round(num(p.minutes, 5, 240, 40)), pause: Math.round(num(p.pause, 0, 1440, 60)), chance: num(p.chance, 0.05, 1, 1),
     },
-    size: num(n.size, 0.3, 6, 1.1),
+    size: num(n.size, 0.3, 6, 1.1), gear,
     ...(body ? { model: { ...body, ...(anims ? { anims } : {}) } } : {}),
     ...(n.military ? { military: cleanMilitary(n.military) } : {}),
   };

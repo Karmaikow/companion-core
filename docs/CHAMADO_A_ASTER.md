@@ -43,7 +43,15 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
 - Armadura com saia, em T: o editor tomava o vão entre as placas pela axila e punha os ombros na cintura. O jogo confere o
   encaixe (`client/src/m2m/armorFit.ts`) e, se errou, acerta as juntas e manda ligar a pele de novo (`ui/RigEditor.tsx`).
 - De braços abertos o corpo é mais largo que alto e era tomado por bicho (andava de lado): `facingYaw` olha as mãos.
-- Falta: o NPC segurar a arma 3D no jogo (a ficha só guarda o tipo da arma).
+- Braços para baixo com saia larga (Guarda): a axila é o vão mais comprido, e a saia ao lado das mãos é devolvida ao corpo
+  (`bodyBesideArms`), senão esticava a cada golpe.
+- **O que ele leva** (`gear`, regras em `NPC_GEAR`): arma, escudo e mochila, um .GLB por lugar (mão direita, mão esquerda,
+  costas), com tamanho, onde a mão segura e "virar de ponta-cabeça" (as espadas do Tripo vêm com a ponta para baixo). Entram
+  no esqueleto (`scene/npcGear.ts`), então a tropa de longe também aparece armada. Medido: 150 NPCs de 5 modelos, 17 a 19 ms
+  por quadro armados e 15 ms sem arma (cidade vazia: 12).
+- Encaixes conferidos: Guarda espada 0,72 e escudo 0,5; General espada 0,85 e escudo 0,6; Arqueiro arco 0,8; Engenheiro
+  machado 0,62 (segura 0,33) e mochila 0,36; Cavaleiro Pesado marreta 0,7 (segura 0,55, senão tapa o rosto).
+- Falta: a arma ainda não muda o golpe no mundo (não há combate de NPC); na prévia da aba o Golpe já segue a arma.
 
 ## Doutrina × jogo
 - Os três anéis já existem no mapa com os mesmos nomes: Campos Cinzentos, Trincheiras Rúnicas e Labirinto Prismático

@@ -5,19 +5,18 @@
  */
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
-  sanitizeNpc, npcIssues, npcChoices, npcHereUntil, sanitizeWeather, sanitizeCreature, sanitizeMission, sanitizeSkill, sanitizeBiome, biomeSlug, animRef, outskirtsGatePoint,
-  NPC_ACTIONS, NPC_GREETINGS, NPC_RELATIONS, NPC_STAYS, NPC_LIMITS, DAY_PHASES, WEATHERS, WEATHER_KINDS, DEFAULT_SKILLS,
+  sanitizeNpc, npcIssues, npcChoices, npcHereUntil, sanitizeWeather, sanitizeMission, sanitizeSkill, sanitizeBiome, biomeSlug, outskirtsGatePoint,
+  NPC_ACTIONS, NPC_GEAR, NPC_GREETINGS, NPC_RELATIONS, NPC_STAYS, NPC_LIMITS, DAY_PHASES, WEATHERS, WEATHER_KINDS, DEFAULT_SKILLS,
   DIVISIONS, RANKS, DEFENSE_RINGS, DEFENSE_WEAPONS, WEAPON_LABEL, BATTLE_DUTIES, GATES, GATE_IDS, LABYRINTH_R, TRENCH_R, FIELDS_R, OUT_WALL_R,
-  type NpcDef, type NpcNode, type NpcChoice, type NpcPlace, type NpcMilitary, type NpcAction, type NpcGreeting, type NpcRelation, type NpcStay,
+  type NpcDef, type NpcGear, type NpcGearKind, type NpcNode, type NpcChoice, type NpcPlace, type NpcMilitary, type NpcAction, type NpcGreeting, type NpcRelation, type NpcStay,
   type Division, type Rank, type DefenseRing, type DefenseWeapon, type BattleDuty, type GateId, type MissionDef, type SkillDef, type BiomeConfig,
 } from '@rules';
 import { supabase } from '../backend/online';
 import { safeName, uploadWorldAsset, useCatalog } from './catalog';
 import { EditorHead, ListSearch, StudioActions, Tabs, ask, matches, useAdminDirty } from './adminKit';
 import { AutoRig, glbHasRig } from './RigEditor';
-import { STANDARD_SLOTS } from '../m2m/slots';
 
-const CreaturePreview = lazy(() => import('../scene/CreaturePreview').then((m) => ({ default: m.CreaturePreview })));
+const NpcPreview = lazy(() => import('../scene/NpcPreview').then((m) => ({ default: m.NpcPreview })));
 const ACTS = [['idle', 'Parado'], ['walk', 'Andando'], ['run', 'Correndo'], ['attack', 'Golpe'], ['happy', 'Feliz']] as const;
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 const opts = (o: Record<string, string | { label: string }>) => Object.entries(o).map(([k, v]) => <option key={k} value={k}>{typeof v === 'string' ? v : v.label}</option>);
@@ -34,15 +33,6 @@ function Chips<T extends string>({ legend, all, on, onToggle, hint }: { legend: 
 function Lines({ label, value, max, onChange, placeholder }: { label: string; value: string[]; max: number; onChange: (v: string[]) => void; placeholder?: string }) {
   return <label>{label} (uma por linha, até {max})<textarea rows={4} value={value.join('\n')} placeholder={placeholder} onChange={(e) => onChange(e.target.value.split('\n').slice(0, max))} /></label>;
 }
-
-/** O mesmo corpo animado dos monstros serve para a prévia do NPC. */
-const previewOf = (n: NpcDef) => {
-  const clip = (slot: string) => animRef('*', STANDARD_SLOTS[slot]);
-  return sanitizeCreature({
-    slug: n.slug, name: n.name, size: n.size, body: 'biped', color: n.military ? '#3f6fd8' : '#e0b46a',
-    ...(n.model ? { model: { url: n.model.url, anims: n.model.anims ? [{ url: n.model.anims.url, kind: 'special', name: 'pacote' }] : [] }, ...(n.model.anims ? { animMap: { idle: clip('idle'), walk: clip('walk'), run: clip('run'), attack: clip(n.military ? 'attack:espada' : 'attack'), happy: clip('happy') } } : {}) } : {}),
-  })!;
-};
 
 export function NpcStudio() {
   const cat = useCatalog<NpcDef>('npcs', sanitizeNpc);
@@ -101,8 +91,6 @@ export function NpcStudio() {
   }
 
   const clean = useMemo(() => (draft ? sanitizeNpc(draft) : null), [draft]);
-  // só o que muda o corpo refaz a prévia: digitar uma fala não recarrega o modelo
-  const body = useMemo(() => (clean ? previewOf(clean) : null), [clean?.slug, clean?.size, clean?.model?.url, clean?.model?.anims?.url, !!clean?.military]); // eslint-disable-line react-hooks/exhaustive-deps
   const issues = useMemo(() => (clean ? npcIssues(clean, { missions: missions.rows ? new Set(missions.rows.map((r) => r.slug)) : undefined, npcs: cat.rows ? new Set(cat.rows.map((r) => r.slug)) : undefined }) : []), [clean, missions.rows, cat.rows]);
   const skills = useMemo(() => { const m = new Map(DEFAULT_SKILLS.map((s) => [s.slug, s.name])); for (const r of skillRows.rows ?? []) m.set(r.slug, r.name); return [...m].sort((a, b) => a[1].localeCompare(b[1])); }, [skillRows.rows]);
   const list = (cat.rows ?? []).filter((r) => !!r.data.military === army && matches(q, r.name, r.slug, r.data.title, r.data.race, r.data.military && DIVISIONS[r.data.military.division].label));
@@ -131,11 +119,11 @@ export function NpcStudio() {
         ))}
       </aside>
 
-      {!draft || !clean || !body ? <section className="biome-empty"><p>{army ? 'Chame uma unidade militar ou escolha uma da lista. A divisão já sugere o anel e a função da doutrina.' : 'Chame um morador ou escolha um da lista.'}</p>{msg && <p className="msg err">{msg.text}</p>}</section> : (
+      {!draft || !clean ? <section className="biome-empty"><p>{army ? 'Chame uma unidade militar ou escolha uma da lista. A divisão já sugere o anel e a função da doutrina.' : 'Chame um morador ou escolha um da lista.'}</p>{msg && <p className="msg err">{msg.text}</p>}</section> : (
         <section className="biome-editor">
           <EditorHead name={draft.name} sub={draft.military ? `${RANKS[draft.military.rank].label} · ${DIVISIONS[draft.military.division].label}` : [draft.title, draft.race].filter(Boolean).join(' · ')} color={draft.military ? '#3f6fd8' : '#e0b46a'} status={status} dirty={dirty} />
           {!draft.model ? <p className="npc-nobody">Sem modelo ainda. Envie o .GLB na parte “Modelo 3D” para ver o NPC aqui.</p> : <div className="biome-preview">
-            <Suspense fallback={<p className="hint">Abrindo a prévia…</p>}><CreaturePreview def={body} act={act} /></Suspense>
+            <Suspense fallback={<p className="hint">Abrindo a prévia…</p>}><NpcPreview key={clean.slug} npc={clean} act={act} /></Suspense>
             <div className="preview-tools">
               {ACTS.map(([k, v]) => <button key={k} className={'chip' + (act === k ? ' on' : '')} onClick={() => setAct(k)}>{v}</button>)}
               <small>silhueta = Companion de 1 m</small>
@@ -179,6 +167,10 @@ export function NpcStudio() {
                 </div>
               </div>
               <label>Altura (m)<input type="number" step={0.05} min={0.3} max={6} value={draft.size} onChange={(e) => edit({ size: Number(e.target.value) })} style={{ width: 110 }} /></label>
+              <GearEditor gear={draft.gear} busy={busy} onChange={(gear) => edit({ gear })} upload={(f, done) => void run(async () => {
+                if (!/\.glb$/i.test(f.name)) throw new Error('Envie um arquivo .GLB.');
+                done(await uploadWorldAsset(`npcs/${draft.slug}/${Date.now()}-${safeName(f.name)}.glb`, f));
+              }, '')} />
               {rigUrl && <AutoRig url={rigUrl} name={draft.name} rig="human" onClose={() => setRigUrl(null)} onDone={finishRig} />}
             </>}
 
@@ -228,6 +220,32 @@ export function NpcStudio() {
         </section>
       )}
     </div>
+  );
+}
+
+/** Arma, escudo e mochila: um arquivo para cada lugar do corpo. */
+function GearEditor({ gear, busy, upload, onChange }: { gear: NpcGear[]; busy: boolean; upload: (f: File, done: (file: { url: string; path?: string }) => void) => void; onChange: (g: NpcGear[]) => void }) {
+  const free = (Object.keys(NPC_GEAR) as NpcGearKind[]).filter((k) => !gear.some((g) => NPC_GEAR[g.kind].bone === NPC_GEAR[k].bone));
+  const [pick, setPick] = useState<NpcGearKind>('espada');
+  const kind = free.includes(pick) ? pick : free[0];
+  const set = (i: number, p: Partial<NpcGear>) => onChange(gear.map((g, j) => (j === i ? { ...g, ...p } : g)));
+  return (
+    <fieldset><legend>O que ele leva</legend>
+      <small className="hint">Cada coisa num .GLB separado, de pé. Cabe uma na mão direita, uma na esquerda e uma nas costas.</small>
+      {gear.map((g, i) => (
+        <div key={g.kind} className="list-row">
+          <b className="grow">{NPC_GEAR[g.kind].label}</b>
+          <label className="inline">Tamanho<input type="number" step={0.05} min={0.1} max={2.5} value={g.size} onChange={(e) => set(i, { size: Number(e.target.value) })} style={{ width: 80 }} /></label>
+          <label className="inline" title="0 = na ponta de baixo, 1 = na ponta de cima">Onde segura<input type="number" step={0.05} min={0} max={1} value={g.hold} onChange={(e) => set(i, { hold: Number(e.target.value) })} style={{ width: 80 }} /></label>
+          <label className="inline"><input type="checkbox" checked={g.flip} onChange={(e) => set(i, { flip: e.target.checked })} />virar de ponta-cabeça</label>
+          <button className="link" onClick={() => onChange(gear.filter((_, j) => j !== i))}>tirar</button>
+        </div>
+      ))}
+      {kind && <div className="row">
+        <select value={kind} aria-label="O que adicionar" onChange={(e) => setPick(e.target.value as NpcGearKind)}>{free.map((k) => <option key={k} value={k}>{NPC_GEAR[k].label}</option>)}</select>
+        <label className="upload"><input type="file" accept=".glb,model/gltf-binary" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) upload(f, (up) => onChange([...gear, { kind, ...up, size: NPC_GEAR[kind].size, hold: NPC_GEAR[kind].hold, flip: NPC_GEAR[kind].flip }])); }} />Enviar .GLB</label>
+      </div>}
+    </fieldset>
   );
 }
 

@@ -80,7 +80,8 @@ function Npc({ npc, all, world, crowd, members }: { npc: NpcDef; all: NpcDef[]; 
   const [near, setNear] = useState(false);
   const [speech, setSpeech] = useState<{ id: number; text: string } | null>(null);
   const url = npc.model!.url, anims = npc.model!.anims?.url;
-  const files = useMemo(() => ({ url, anims: anims ? [{ url: anims, kind: 'special', name: 'pacote' }] : [] }), [url, anims]);
+  const gearKey = JSON.stringify(npc.gear);
+  const files = useMemo(() => ({ url, anims: anims ? [{ url: anims, kind: 'special', name: 'pacote' }] : [], gear: npc.gear }), [url, anims, gearKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // o corpo completo só é montado quando alguém chega perto
   const [asked, setAsked] = useState(false);
   useEffect(() => {
