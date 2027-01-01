@@ -15,7 +15,7 @@ import { SMAAPreset, ToneMappingMode } from 'postprocessing';
 import { fitTextures } from './fitTextures';
 import * as THREE from 'three';
 import {
-  gameTime, BRIDGE_DECKS, BRIDGE_HW, bridgeSpan, CITY_MARKERS, CITY_R, CITY_SCHOOLS, CRYSTAL_Y, CRATERS, DEAD_CRYSTALS, GATES, GATE_IDS, GATE_GAP, LABYRINTH_R, LABYRINTH_WALLS, MOAT_DEPTH, MOAT_IN, MOAT_OUT,
+  gameTime, BRIDGE_DECKS, BRIDGE_HW, bridgeSpan, CITY_MARKERS, CITY_R, BAR_BUILDING, CITY_SCHOOLS, CRYSTAL_Y, CRATERS, DEAD_CRYSTALS, GATES, GATE_IDS, GATE_GAP, LABYRINTH_R, LABYRINTH_WALLS, MOAT_DEPTH, MOAT_IN, MOAT_OUT,
   OUT_ARRIVAL, OUT_GATE_ARRIVE, OUT_R, OUT_WALL_R, ROAD_W, TRENCH_R, TRENCH_RINGS, WATER_Y, gateAxisPoint, onBridge, outskirtsDirt, outskirtsGatePoint, outskirtsHeight,
   outskirtsPlaceName, roadDistance, visibleIn, SHOP_KINDS,
   type BiomePalette, type CityLayout, type CityMarker, type CityPiece, type CityState, type GateId, type WeatherKind,
@@ -39,6 +39,7 @@ import { openShop } from '../ui/ShopPanel';
 import { openSchool } from '../ui/SchoolPanel';
 import { openEcosHouse } from '../ui/EcosHouse';
 import { openTower } from '../ui/TowerPanel';
+import { openBar } from '../ui/BarPanel';
 import { runeTexture } from './textures';
 import { settings } from '../settings';
 
@@ -632,8 +633,8 @@ function goShop(m: CityMarker) {
 }
 /** Distância da porta (marcador) até onde um prédio conta como daquela loja. */
 const SHOP_PICK_R = 14;
-/** Marcadores que abrem um painel na chegada (lojas, escolas, a Casa dos Ecos e a Torre Central). */
-const opens = (m: CityMarker) => m.kind === 'loja' || m.kind === 'escola' || m.kind === 'ecos' || m.kind === 'cristal';
+/** Marcadores que abrem um painel na chegada (lojas, escolas, a Casa dos Ecos, a Torre Central e o Bar). */
+const opens = (m: CityMarker) => m.kind === 'loja' || m.kind === 'escola' || m.kind === 'ecos' || m.kind === 'cristal' || m.kind === 'bar';
 
 export function MarkerView({ m, dead, labels = true, sign = true, onPick }: { m: CityMarker; dead: boolean; labels?: boolean; sign?: boolean; onPick?: () => void }) {
   const info = CITY_MARKERS[m.kind];
@@ -667,7 +668,7 @@ function CityInside({ layout, state }: { layout: CityLayout; state: CityState })
   useBridgeDecks(layout.wall.bridgeDeck, 'dentro');
   // prédio de loja/escola = peça (fora da muralha) perto de um marcador "loja" ou "escola": o clique leva até a porta
   const shops = useMemo(() => markers.filter(opens), [markers]);
-  const crystal = shops.find((m) => m.kind === 'cristal');
+  const crystal = shops.find((m) => m.kind === 'cristal'), bar = plan.bar ? shops.find((m) => m.kind === 'bar') : undefined;
   const shopOf = (p: CityPiece) => {
     if (p.wall || !shops.length) return undefined;
     const near = shops.map((m) => ({ m, d: Math.hypot(m.x - p.x, m.z - p.z) })).sort((a, b) => a.d - b.d)[0];
@@ -685,6 +686,11 @@ function CityInside({ layout, state }: { layout: CityLayout; state: CityState })
       <AssetBoundary><Suspense fallback={null}><CityDecor plan={plan} dead={dead} /></Suspense></AssetBoundary>
       {/* o pé da Torre também é a Torre: clicar nele fala com ela (cilindro que não é desenhado) */}
       {crystal && <mesh visible={false} position={[0, 1.7, -0.5]} {...pickHandlers(() => goShop(crystal))}><cylinderGeometry args={[4.7, 4.7, 3.4, 12]} /></mesh>}
+      {/* o Bar montado pelo código: caixas que não são desenhadas, nas três casas e nos toldos (o tablado continua de andar) */}
+      {bar && <group {...buildingHandlers(0, () => goShop(bar))}>
+        <mesh visible={false} position={[BAR_BUILDING.x + 0.4, 3.6, BAR_BUILDING.z]}><boxGeometry args={[11, 7.2, 18.4]} /></mesh>
+        <mesh visible={false} position={[BAR_BUILDING.x - 6.6, 3.1, BAR_BUILDING.z]}><boxGeometry args={[3.8, 0.7, 11.4]} /></mesh>
+      </group>}
       {markers.map((m) => { const b = hasBuilding(m); return <MarkerView key={m.id} m={m} dead={dead} sign={!b && !(m.kind === 'bar' && plan.bar) && !(m.kind === 'hotel' && plan.hotel)} onPick={opens(m) && !b ? () => goShop(m) : undefined} />; })}
     </group>
   );
@@ -717,7 +723,7 @@ function AsterLogic({ map, layout, state, onTravel, onPlace }: { map: AsterMap; 
     if (shopWalk.id) {
       const m = map === 'cidade' ? P.layout.markers.find((x) => x.id === shopWalk.id) : undefined;
       if (!m || moveRequest.id !== shopWalk.move) shopWalk.id = '';
-      else if (m.kind === 'cristal' ? Math.hypot(f.x, f.z) < TOWER_TALK_R : Math.hypot(f.x - shopWalk.x, f.z - shopWalk.z) < 3) { shopWalk.id = ''; if (m.kind === 'escola') openSchool(m.name, m.school ?? 'forja'); else if (m.kind === 'ecos') openEcosHouse(m.name); else if (m.kind === 'cristal') openTower(); else openShop(m.name, m.shop ?? 'pocoes'); }
+      else if (m.kind === 'cristal' ? Math.hypot(f.x, f.z) < TOWER_TALK_R : Math.hypot(f.x - shopWalk.x, f.z - shopWalk.z) < 3) { shopWalk.id = ''; if (m.kind === 'escola') openSchool(m.name, m.school ?? 'forja'); else if (m.kind === 'ecos') openEcosHouse(m.name); else if (m.kind === 'cristal') openTower(); else if (m.kind === 'bar') openBar(m.name); else openShop(m.name, m.shop ?? 'pocoes'); }
     }
   });
   return null;

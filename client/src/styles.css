@@ -1342,7 +1342,7 @@ body:has(.admin), #root:has(.admin) { height: auto; min-height: 100%; overflow: 
 .gl-down button { justify-self: center; }
 
 /* ---------- lojas de Áster (modal do mercador) ---------- */
-.shop-back { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; background: rgba(6, 10, 20, 0.45); }
+.shop-back { position: absolute; inset: 0; z-index: 40; display: grid; grid-template-rows: minmax(0, 1fr); /* sem isto a altura máxima da janela não vale e ela passa da tela */ place-items: center; padding: 16px; background: rgba(6, 10, 20, 0.45); }
 .shop { width: min(560px, 100%); max-height: min(640px, calc(100% - 24px)); border-radius: 16px; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; animation: panel-in 0.2s ease-out; color: var(--parchment); }
 .shop.school.wide { width: min(1100px, 100%); max-height: calc(100% - 24px); }
 .shop.school .pacto { overflow-y: auto; min-height: 0; }
@@ -1363,6 +1363,16 @@ body:has(.admin), #root:has(.admin) { height: auto; min-height: 100%; overflow: 
 .shop-info small.shop-req { color: #ffd98a; }
 .shop-qty { width: 58px; }
 .shop-row button { white-space: nowrap; }
+/* Bar: caneca desenhada no lugar do rosto, rumores e quem está na cidade */
+.bar-face { color: var(--brass); }
+.bar-face svg { width: 36px; height: 36px; }
+.bar-rumor { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--night-2); border: 1px solid #33425f; display: grid; gap: 4px; }
+.bar-rumor p { margin: 0; font-family: var(--serif); font-size: 1rem; line-height: 1.45; }
+.bar-rumor footer { color: #ffd98a; font-size: 0.8rem; }
+.bar-who .shop-info { min-width: 0; }
+.bar-menu .shop-qty { height: 40px; border-radius: 9px; border: 1px solid #33425f; background: #0d1726; color: var(--parchment); font: inherit; text-align: center; }
+.bar-menu .shop-row button.primary { min-width: 84px; }
+@media (max-height: 480px) { .bar-menu .shop-say { display: none; } .bar-menu .shop-face { width: 44px; height: 44px; } .bar-menu .bar-face svg { width: 26px; height: 26px; } }
 
 /* ---------- Administrador: layout comum dos estúdios ----------
    Barra lateral (lista) fixa ao rolar, com rolagem própria; área principal livre; barra de salvar presa no rodapé.

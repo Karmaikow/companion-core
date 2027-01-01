@@ -39,6 +39,7 @@ import { ComboHud } from './ui/ComboHud';
 import { HudEditor } from './ui/HudEditor';
 import { GodMode, GodButton } from './ui/GodPanel';
 import { ShopPanel } from './ui/ShopPanel';
+import { BarPanel } from './ui/BarPanel';
 import { SchoolPanel } from './ui/SchoolPanel';
 import { EcosHouse } from './ui/EcosHouse';
 import { TowerPanel } from './ui/TowerPanel';
@@ -225,7 +226,7 @@ export function App() {
   const [creatures, setCreatures] = useState<CreatureDef[]>(DEFAULT_CREATURES);
   useEffect(() => { brain.defs = creatures; brain.creatures = creatures.map((c) => ({ slug: c.slug, name: c.name })); }, [creatures]);
   useEffect(() => {
-    if (place !== 'world') return;
+    if (place !== 'world' && place !== 'cidade') return; // na cidade, o Bar conta onde elas vivem
     let alive = true;
     (async () => {
       try {
@@ -559,6 +560,7 @@ export function App() {
           )}
           {hudEditing && <HudEditor />}
           {place === 'cidade' && <ShopPanel />}
+          {place === 'cidade' && <BarPanel creatures={creatures} regions={companionWorld.biomes} state={cityState} />}
           {place === 'cidade' && <SchoolPanel />}
           {place === 'cidade' && <EcosHouse />}
           {place === 'cidade' && <TowerPanel />}

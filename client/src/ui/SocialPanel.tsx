@@ -24,7 +24,7 @@ const itemLabel = (it: Item, inv?: SocialState['inventory']) => {
 
 const ExitIcon = () => (<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 16l-4-4 4-4" /><path d="M6 12h10" /></svg>);
 const TradeIcon = () => (<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h14l-4-4" /><path d="M20 16H6l4 4" /></svg>);
-const InviteIcon = () => (<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><path d="M18 8v6M15 11h6" /></svg>);
+export const InviteIcon = () => (<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" /><path d="M18 8v6M15 11h6" /></svg>);
 
 function Who({ c, children }: { c: SocialCard; children?: React.ReactNode }) {
   return (
@@ -36,6 +36,9 @@ function Who({ c, children }: { c: SocialCard; children?: React.ReactNode }) {
   );
 }
 
+/** Dá para chamar este Companion para o grupo? (sem estar nele, sem convite esperando e com vaga) */
+export const canInviteTo = (data: SocialState, id: string) => !data.party?.members.some((m) => m.id === id) && !data.partyInvitesSent.some((i) => i.to.id === id) && (data.party?.members.length ?? 1) < data.limits.maxParty;
+
 export function SocialPanel() {
   const { data, busy, available } = useSocial();
   const [trading, setTrading] = useState<{ to: SocialCard; counter?: string } | null>(null);
@@ -44,8 +47,7 @@ export function SocialPanel() {
   const [confirmKick, setConfirmKick] = useState<{ id: string; name: string } | null>(null);
   if (!available) return <p className="hint">Amigos e grupos acontecem no modo online, depois do despertar: o seu Companion conhece outros no Companion World.</p>;
   if (!data) return <p className="hint">Carregando…</p>;
-  const inParty = (id: string) => !!data.party?.members.some((m) => m.id === id);
-  const canInvite = (id: string) => !inParty(id) && !data.partyInvitesSent.some((i) => i.to.id === id) && (data.party?.members.length ?? 1) < data.limits.maxParty;
+  const canInvite = (id: string) => canInviteTo(data, id);
   const people = [...data.friends.map((c) => ({ c, friend: true })), ...data.known.map((c) => ({ c, friend: false }))];
 
   return (
