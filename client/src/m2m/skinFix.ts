@@ -7,6 +7,7 @@
  * Só pesos e índices de osso mudam: malha, textura, esqueleto e animações ficam como estavam. Os bichos têm a própria
  * regra (`creatureSkin.ts`), que também pode levar as juntas do rabo para dentro do rabo.
  */
+import { refitOpenArms } from './armorFit';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -264,4 +265,29 @@ export async function fixRigSkin(file: File): Promise<{ file: File; loosened: nu
   }
   if (!found.length) return { file, loosened: 0, moved: 0 };
   return { file: new File([patchGlbSkins(buf, found, rigs)], file.name, { type: 'model/gltf-binary' }), loosened, moved };
+}
+
+/**
+ * Encaixe humano que errou os ombros (armadura de braços abertos, ver armorFit): devolve o mesmo arquivo com as juntas no
+ * lugar e a caixa do corpo, para o editor ligar a pele de novo com este esqueleto. null = o encaixe já estava bom.
+ */
+export async function refitHumanRig(file: File): Promise<{ file: File; box: number[] } | null> {
+  const buf = await file.arrayBuffer();
+  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const gltf = await loader.parseAsync(buf.slice(0), '');
+  gltf.scene.updateMatrixWorld(true);
+  const meshes: THREE.SkinnedMesh[] = [];
+  gltf.scene.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) meshes.push(o as THREE.SkinnedMesh); });
+  if (meshes.length !== 1) return null; // mover juntas mexe no esqueleto todo: só quando ele move uma malha só
+  const m = meshes[0], pos = m.geometry.getAttribute('position'), positions = new Float32Array(pos.count * 3), v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(m.bindMatrix).toArray(positions, i * 3);
+  const at = new Map(m.skeleton.bones.map((b, i) => [b.name, new THREE.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[i].clone().invert())]));
+  const fit = refitOpenArms(positions, at);
+  if (!fit) return null;
+  const moved = new Map<number, THREE.Vector3>();
+  m.skeleton.bones.forEach((b, i) => { const to = fit.get(b.name); if (to) moved.set(i, to); });
+  const rig = moveJoints(gltf, m, moved);
+  if (!rig) return null;
+  const box = new THREE.Box3().setFromArray(positions);
+  return { file: new File([patchGlbSkins(buf, [], [rig])], file.name, { type: 'model/gltf-binary' }), box: [...box.min.toArray(), ...box.max.toArray()] };
 }
