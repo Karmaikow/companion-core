@@ -24,8 +24,8 @@ cada item. **Decidido** = palavra da Cibele. **Proposta** = sugestão do Claude,
 - Ninguém joga sozinho: a guerra é de todos os jogadores.
 
 ### Como se perde
-- Perde quando **todos os guardas e heróis caem, as torres caem e os portões são destruídos**; aí os monstros entram
-  na cidade e **destroem o cristal**.
+- Perde quando o **cristal chega a zero**, e a guerra acaba ali (decidido em 2027-01-01). Portões, torres, guardas e heróis
+  são o que segura os monstros antes dele.
 - **Cinematics curtas**, ativadas para todo o servidor quando esses pontos caem.
 
 ### O que se ganha ao defender
@@ -102,11 +102,11 @@ cada item. **Decidido** = palavra da Cibele. **Proposta** = sugestão do Claude,
 Marcado com 🖥 o que **precisa do servidor** (Supabase); o resto dá para fazer e testar sem ele.
 
 ### Fase A — Regras da guerra (puras, com testes)
-- [ ] Estados da guerra: descanso → fúria enchendo → anúncio/alistamento → guerra → resultado → reconstrução
-- [ ] Cronograma das hordas e do chefe; escala pelo número de alistados
-- [ ] Vida de portões, torres e cristal; avanço dos monstros; condição de vitória e derrota
-- [ ] Placar de dano e limites de plausibilidade; participação mínima
-- [ ] Prêmios (buff global com teto, títulos temporários, Lágrima, MVP, baús) e metas da reconstrução
+- [x] Estados da guerra: descanso → fúria enchendo → anúncio/alistamento → guerra → resultado → reconstrução
+- [x] Cronograma das hordas e do chefe; escala pelo número de alistados
+- [x] Vida de portões, torres e cristal; avanço dos monstros; condição de vitória e derrota
+- [x] Placar de dano e limites de plausibilidade; participação mínima
+- [x] Prêmios (buff global com teto, títulos temporários, Lágrima, MVP, baús) e metas da reconstrução
 
 ### Fase B — Mundo e arte
 - [ ] Bioma dos arredores: versão normal e versão de guerra
@@ -115,7 +115,7 @@ Marcado com 🖥 o que **precisa do servidor** (Supabase); o resto dá para faze
 
 ### Fase C — NPCs e torres
 - [ ] Cibel (fada rainha) e o painel de entregas
-- [ ] Guardas e heróis (IA aliada)
+- [ ] Guardas e heróis (IA aliada): fichas e funções em `CHAMADO_A_ASTER.md`
 - [ ] Torres de defesa e a construção pelos jogadores
 
 ### Fase D — Servidor 🖥

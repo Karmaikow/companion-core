@@ -147,7 +147,7 @@ html:has(.admin) { scrollbar-color: var(--a-line-2, #3a4b70) #0c0b15; scroll-pad
 
 .studio-search { position: relative; display: block; }
 .studio-search .ico { position: absolute; left: 10px; top: 50%; translate: 0 -50%; color: var(--a-ink-3); pointer-events: none; }
-.admin .studio-search input { width: 100%; padding-left: 34px; padding-right: 40px; }
+.admin .studio-search input[type=search] { width: 100%; padding-left: 34px !important; padding-right: 40px !important; }
 .studio-search small { position: absolute; right: 10px; top: 50%; translate: 0 -50%; font-size: 0.78rem; color: var(--a-ink-3); font-variant-numeric: tabular-nums; }
 .admin .studio-search input::-webkit-search-cancel-button { filter: invert(0.7); }
 
@@ -452,3 +452,16 @@ html:has(.admin) { scrollbar-color: var(--a-line-2, #3a4b70) #0c0b15; scroll-pad
 :where(.admin button:not([class])) { min-height: var(--a-tap); padding: 6px 14px; border-radius: 8px; background: transparent; color: var(--a-ink-2); border: 1px solid var(--a-line-2); font-weight: 600; }
 :where(.admin button:not([class]):hover:not(:disabled)) { background: var(--a-raise-2); color: var(--a-ink); border-color: #4d608a; }
 :where(.admin button:not([class])[aria-pressed="true"]) { background: var(--a-brass-soft); color: #ffe7b8; border-color: color-mix(in srgb, var(--brass) 55%, transparent); }
+
+/* Chamado à Áster (NPCs) */
+.admin .npc-node { display: grid; gap: 8px; padding: 10px 0 12px; border-bottom: 1px solid var(--a-line); }
+.admin .npc-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; align-items: end; margin-left: 14px; }
+.admin .npc-choice > input { grid-column: 1 / -1; }
+.admin .npc-choice .link { justify-self: start; }
+.admin .npc-said { margin: 6px 0; white-space: pre-line; overflow-wrap: anywhere; color: var(--a-ink); }
+.admin .biome-form label.npc-slide { grid-template-columns: minmax(150px, 1.4fr) minmax(90px, 1fr) 92px; align-items: center; gap: 12px; }
+.admin .npc-slide small { display: block; }
+.admin .npc-issues { margin: 0; padding-left: 18px; font-size: 0.86rem; color: var(--a-ink-2); }
+.admin .npc-issues .stop { color: #ff9d8a; }
+.admin .npc-nobody { margin: 0; padding: 22px; text-align: center; color: var(--a-ink-2); border: 1px dashed var(--a-line-2); border-radius: 14px; }
+.admin .biome-form .grid-form label.check { display: flex; align-items: center; align-self: end; gap: 8px; min-height: 40px; }
