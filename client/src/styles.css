@@ -1518,3 +1518,15 @@ body:has(.admin), #root:has(.admin) { height: auto; min-height: 100%; overflow: 
 @media (prefers-reduced-motion: no-preference) { .mission-card.lendaria { animation: legend-breathe 3.2s ease-in-out infinite; } }
 @keyframes legend-breathe { 50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--rarity) 70%, transparent), 0 0 26px color-mix(in srgb, var(--rarity) 34%, transparent); } }
 
+
+/* Conversa com NPC (ui/NpcTalk.tsx): embaixo e no meio, sem escurecer o jogo, para ver quem está falando */
+.npc-talk { position: absolute; left: 50%; bottom: max(96px, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 41; width: min(560px, calc(100% - 24px)); max-height: min(56%, 420px); overflow-y: auto; display: grid; gap: 10px; padding: 14px 18px 16px; border-radius: 16px; color: var(--parchment); animation: panel-in 0.2s ease-out; outline: none; }
+.npc-talk header { display: flex; align-items: baseline; gap: 10px; }
+.npc-talk h2 { margin: 0; font-family: var(--serif); font-size: 1.2rem; color: var(--brass); }
+.npc-talk header small { color: var(--mist); }
+.npc-talk .close { margin-left: auto; align-self: center; }
+.npc-talk-say { margin: 0; font-family: var(--serif); font-size: 1.08rem; line-height: 1.45; }
+.npc-talk-answers { display: grid; gap: 6px; }
+.npc-talk-answers button { text-align: left; min-height: 44px; padding: 8px 14px; border-radius: 10px; }
+.npc-tag small { display: block; font-size: 0.82em; opacity: 0.85; font-weight: 400; }
+@media (max-height: 500px) { .npc-talk { bottom: 10px; max-height: 62%; gap: 6px; padding: 8px 14px 10px; } .npc-talk-say { font-size: 1rem; line-height: 1.35; } .npc-talk-answers { grid-template-columns: 1fr 1fr; } .npc-talk-answers button { font-size: 0.9rem; } }

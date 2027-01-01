@@ -245,7 +245,7 @@ export function npcIssues(n: NpcDef, known: { missions?: ReadonlySet<string>; np
   const say = (text: string, stop = false) => { out.push({ text, stop }); };
   if (n.talk.some((t) => !t.text.trim())) say('Há trecho de conversa sem texto.', true);
   if (all.some((c) => !c.text.trim())) say('Há resposta sem texto.', true);
-  if (!n.model) say('Sem modelo 3D.');
+  if (!n.model) say('Sem modelo 3D: não aparece no jogo.');
   if (!n.lines.length && !n.talk.length) say('Ele não tem nenhuma fala.');
   const reach = new Set<string>(), todo = n.talk.length ? [n.talk[0].id] : [];
   while (todo.length) { const id = todo.pop()!; if (reach.has(id)) continue; reach.add(id); for (const c of n.talk.find((t) => t.id === id)?.choices ?? []) if (c.next) todo.push(c.next); }

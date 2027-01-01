@@ -18,13 +18,14 @@ import {
   gameTime, BRIDGE_DECKS, BRIDGE_HW, bridgeSpan, CITY_MARKERS, CITY_R, BAR_BUILDING, CITY_SCHOOLS, CRYSTAL_Y, CRATERS, DEAD_CRYSTALS, GATES, GATE_IDS, GATE_GAP, LABYRINTH_R, LABYRINTH_WALLS, MOAT_DEPTH, MOAT_IN, MOAT_OUT,
   OUT_ARRIVAL, OUT_GATE_ARRIVE, OUT_R, OUT_WALL_R, ROAD_W, TRENCH_R, TRENCH_RINGS, WATER_Y, gateAxisPoint, onBridge, outskirtsDirt, outskirtsGatePoint, outskirtsHeight,
   outskirtsPlaceName, roadDistance, visibleIn, SHOP_KINDS,
-  type BiomePalette, type CityLayout, type CityMarker, type CityPiece, type CityState, type GateId, type WeatherKind,
+  type BiomePalette, type CityLayout, type CityMarker, type CityPiece, type CityState, type GateId, type WeatherConfig, type WeatherKind,
 } from '@rules';
 import type { AppendageSpec } from './Appendages';
 import type { CompanionModelFiles } from '../backend/types';
 import { CompanionModel, type Gear, type Roam } from './CompanionModel';
 import { CombatFx } from './Combat';
 import { RemoteCompanions } from './RemoteCompanions';
+import { NpcCrowd } from './Npcs';
 import { WeatherFx } from './Weather';
 import { addCameraSolid } from './cameraSolids';
 import { CityDecor, CityHouses } from './CityDecor';
@@ -57,6 +58,8 @@ export interface AsterSceneProps {
   speed?: number;
   gear?: Gear | null;
   weather?: { kind: WeatherKind; intensity: number };
+  /** a tabela de clima do ADM (os NPCs que só aparecem na chuva) */
+  weatherCfg: WeatherConfig;
   speech: string | null;
   burstKey: number;
   quality: 'high' | 'low';
@@ -772,6 +775,7 @@ export function AsterScene(props: AsterSceneProps) {
         <CombatFx world={shape} />
       </Suspense>
       <RemoteCompanions world={shape} />
+      <NpcCrowd map={props.map} world={shape} weather={props.weatherCfg} />
       <AsterLogic map={props.map} layout={props.layout} state={props.state} onTravel={props.onTravel} onPlace={props.onPlace} />
       <AdaptiveResolution high={high} />
       <EffectComposer multisampling={0} enableNormalPass={false}>

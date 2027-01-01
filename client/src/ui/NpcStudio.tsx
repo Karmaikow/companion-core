@@ -219,7 +219,7 @@ export function NpcStudio() {
 
             {issues.length > 0 && <ul className="npc-issues">{issues.map((i) => <li key={i.text} className={i.stop ? 'stop' : ''}>{i.text}</li>)}</ul>}
             <StudioActions name={draft.name} status={status} dirty={dirty} busy={busy || noTable} msg={msg}
-              what="para os jogadores" note={<small className="hint">Os NPCs ainda não aparecem no jogo: por enquanto, só aqui.</small>}
+              what="para os jogadores" note={<small className="hint">Publicado e com modelo, ele aparece no jogo em até 5 minutos.</small>}
               onSave={() => void run(async () => { if (status === 'published' && issues.some((i) => i.stop)) throw new Error('Resolva os avisos em vermelho antes de salvar: este NPC já está no jogo.'); await cat.save(draft, status); setDirty(false); }, 'Salvo.')}
               onPublish={() => void run(async () => { if (issues.some((i) => i.stop)) throw new Error('Resolva os avisos em vermelho antes de publicar.'); await cat.save(draft, 'published'); setStatus('published'); setDirty(false); }, 'Publicado.')}
               onUnpublish={() => void run(async () => { await cat.save(draft, 'draft'); setStatus('draft'); setDirty(false); }, 'Voltou a ser rascunho.')}
