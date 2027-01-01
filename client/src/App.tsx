@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchCatalog, fetchGameConfig } from './backend/catalog';
-import { canCompleteEquipment, masculinize, ELEMENTS, derivePalette, refugeFeatures, animKind, sanitizeBiome, sanitizeCreature, makeCompanionWorld, worldBiomeList, characterSheet, sanitizeItem, DEFAULT_ITEMS, ALL_CATALOG_ITEMS, isWearable, validateEquipped, equipmentBonus, equippedItems, ITEM_TYPES, sanitizeWeather, weatherAt, WEATHERS, DEFAULT_WEATHER, DEFAULT_BIOME_WEATHER, type ItemDef, type WeatherConfig, WORLD_SEED, DEFAULT_CREATURES, type BiomeConfig, type CreatureDef, type WorldSite,
+import { canCompleteEquipment, masculinize, ELEMENTS, derivePalette, refugeFeatures, animKind, sanitizeBiome, sanitizeCreature, makeCompanionWorld, worldBiomeList, characterSheet, sanitizeItem, DEFAULT_ITEMS, ALL_CATALOG_ITEMS, isWearable, validateEquipped, equipmentBonus, equippedItems, ITEM_TYPES, sanitizeWeather, weatherAt, weatherKey, WEATHERS, DEFAULT_WEATHER, DEFAULT_BIOME_WEATHER, type ItemDef, type WeatherConfig, WORLD_SEED, DEFAULT_CREATURES, type BiomeConfig, type CreatureDef, type WorldSite,
   ASTER_GATE, DEFAULT_CITY_LAYOUT, OUT_ARRIVAL, OUT_GATE_ARRIVE, cityArrival, outskirtsGatePoint, sanitizeCityLayout, type CityLayout, type CityState } from '@rules';
 import type { AsterTravel } from './scene/AsterScene';
 import { WorldMap, useMap } from './ui/WorldMap';
@@ -267,7 +267,7 @@ export function App() {
     const test = new URLSearchParams(location.search).get('clima');
     if (test && test in WEATHERS) return { kind: test as keyof typeof WEATHERS, intensity: 0.9 };
     const here = place === 'world' ? companionWorld.biomes.find((b) => b.slug === regionBiome) : place === 'refuge' ? biome : undefined;
-    const key = place === 'world' ? 'mundo:' + (here?.slug ?? 'refugio') : place === 'refuge' ? 'refugio:' + (here?.slug ?? 'refugio') : 'aster:' + place;
+    const key = place === 'refuge' ? 'refugio:' + (here?.slug ?? 'refugio') : weatherKey(place === 'world' ? here?.slug ?? 'refugio' : place);
     const w = weatherAt(weatherCfg, clock, key, here?.settings.weather ?? DEFAULT_BIOME_WEATHER);
     return { kind: w.kind, intensity: w.intensity };
   }, [weatherCfg, clock, place, regionBiome, companionWorld, biome]);

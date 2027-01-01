@@ -16,6 +16,7 @@ import { SummonerStudio } from './SummonerStudio';
 import { ArsenalStudio } from './ArsenalStudio';
 import { ItemStudio } from './ItemStudio';
 import { MissionStudio } from './MissionStudio';
+import { NpcStudio } from './NpcStudio';
 import { ServerStudio } from './ServerStudio';
 import { ShopStudio } from './ShopStudio';
 import { CompanionsAdmin } from './AdminCompanions';
@@ -26,7 +27,7 @@ import { FactoryJobView, finishHumanRigJob, putJobFile, type Job } from './Facto
 
 export type { Job } from './FactoryStudio';
 
-type View = 'companions' | 'animacoes' | 'biomas' | 'cidade' | 'lojas' | 'forja' | 'invocador' | 'arsenal' | 'itens' | 'missoes' | 'servidor';
+type View = 'companions' | 'animacoes' | 'biomas' | 'cidade' | 'lojas' | 'forja' | 'invocador' | 'arsenal' | 'itens' | 'missoes' | 'npcs' | 'servidor';
 const VIEWS: { key: View; label: string; hash: string; title: string; hint: string }[] = [
   { key: 'companions', label: 'Companions', hash: '#/admin', title: 'Companions', hint: 'Todos os Companions: ficha, progressão, coleta, build e os pedidos de arte da Fábrica. O jogador nunca vê este painel.' },
   { key: 'animacoes', label: 'Animações', hash: '#/admin/animacoes', title: 'Animações', hint: 'Qual clipe faz cada papel (parado, andando, golpes, coleta…) para Companions e monstros, com campo de treino.' },
@@ -38,12 +39,13 @@ const VIEWS: { key: View; label: string; hash: string; title: string; hint: stri
   { key: 'arsenal', label: 'Arsenal', hash: '#/admin/arsenal', title: 'Arsenal', hint: 'Armas e equipamentos: modelo, atributos, raridade, pegada na mão e a receita da Forja (só Taurinas forjam).' },
   { key: 'itens', label: 'Itens', hash: '#/admin/itens', title: 'Criador de Itens', hint: 'Criação de itens normais e catálogo dos 200 itens: nome do item, tipo, raridade, ícone do inventário, descrição e imagem grande da descrição.' },
   { key: 'missoes', label: 'Missões', hash: '#/admin/missoes', title: 'Missões', hint: 'Missões de coleta, caça e fabricação: quem dá, requisitos (missão anterior, vínculo, escola, classe, essência), objetivos, prêmios, raridade e repetição.' },
+  { key: 'npcs', label: 'Chamado à Áster', hash: '#/admin/npcs', title: 'Chamado à Áster', hint: 'Os NPCs: moradores e a Defesa de Áster. Ficha, modelo, conversa, rotina, onde e quando aparecem.' },
   { key: 'servidor', label: 'Servidor', hash: '#/admin/servidor', title: 'Servidor', hint: 'IA dos Companions, XP de vínculo e clima — vale na hora para todos os jogadores.' },
 ];
 // o menu em grupos: quem são os Companions, o mundo, o catálogo do jogo e o que vale para o servidor inteiro
 const GROUPS: { label: string; views: View[] }[] = [
   { label: 'Companions', views: ['companions'] },
-  { label: 'Mundo', views: ['cidade', 'biomas', 'lojas', 'missoes'] },
+  { label: 'Mundo', views: ['cidade', 'npcs', 'biomas', 'lojas', 'missoes'] },
   { label: 'Catálogo', views: ['forja', 'invocador', 'arsenal', 'itens', 'animacoes'] },
   { label: 'Ao vivo', views: ['servidor'] },
 ];
@@ -277,6 +279,7 @@ export function AdminPanel() {
       {session && view === 'arsenal' && <ArsenalStudio />}
       {session && view === 'itens' && <ItemStudio />}
       {session && view === 'missoes' && <MissionStudio />}
+      {session && view === 'npcs' && <NpcStudio />}
       {session && view === 'servidor' && <ServerStudio />}
       {session && view === 'lojas' && <ShopStudio />}
       {session && view === 'companions' && (
