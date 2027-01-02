@@ -65,7 +65,7 @@ export function cityDetailAt(u: number, v: number): [number, number, number, num
 }
 
 let cached: { tex: THREE.DataTexture; mean: THREE.Vector3 } | null = null;
-function detailTexture() {
+export function detailTexture() {
   if (cached) return cached;
   const data = new Uint8Array(SIZE * SIZE * 4), sum = [0, 0, 0];
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {

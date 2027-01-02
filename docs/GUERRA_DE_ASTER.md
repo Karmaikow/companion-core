@@ -132,7 +132,12 @@ guerra. **Apoio:** oficina (norte/sul) e enfermaria (leste/oeste) nos cantos ent
 computador de Didi. Preparo: `node scripts/preparar-estrutura.mjs <entrada> <saida> <triangulos> <graus>` (16 peças, 4,2 MB).
 Medido (placa integrada, mesma vista): de 1 a 5 desenhos a mais e de 1 a 5 ms por quadro.
 
-**Falta no mapa:** textura do chão dos arredores, céu/névoa/brasas de guerra, versões destruídas, modelos da horda.
+**Chão** (`client/src/scene/outskirtsGround.ts`, branch `chao-arredores`): lajes no Labirinto (algumas de prisma azulado), terra batida e
+passarela de tábuas no fundo dos fossos nas Trincheiras, cinza rachada e crateras queimadas nos Campos, estrada de pedra que se desfaz
+longe da cidade e sombra ao pé das paredes. Sem arquivo novo: usa a textura da cidade e um mapa de 1024 px feito na entrada (2 MB).
+Medido em 1044×917 na placa integrada: ~1 ms a mais por quadro.
+
+**Falta no mapa:** céu/névoa/brasas de guerra, versões destruídas, modelos da horda.
 
 ### Fase C — NPCs e torres
 - [ ] Cibel (fada rainha) e o painel de entregas
