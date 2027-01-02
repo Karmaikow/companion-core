@@ -283,7 +283,7 @@ Os efeitos deixaram de ser pontos com textura e passaram a usar um motor própri
 
 ## Mira pelo mouse e ritmo do ataque (v1.12)
 
-- **Mira no PC:** quando a última interação foi com o mouse (`aim.mouse`, em Combat.tsx), o golpe, a magia, o arco e as habilidades miram no ponto do chão sob o cursor. Área e salto caem nesse ponto, até o alcance. No celular, continua a mira automática no alvo mais perto.
+- **Mira no PC:** quando a última interação foi com o mouse (`aim.mouse`, em Combat.tsx), o golpe, a magia, o arco e as habilidades miram no ponto do chão sob o cursor. Área e salto caem nesse ponto, até o alcance. No celular (`scene/touchAim.ts`) o **direcional aponta** e um alvo a até 60° dessa direção puxa a mira; com o direcional solto, vai no alvo mais perto. Vale para todas as armas e habilidades; a investida vai reto para onde o direcional aponta. Até 2027-01-02 o arco mirava para onde a câmera olhava, e por isso atirava sempre para o mesmo lado.
 - **Animação do golpe:** acelera para caber no ritmo da arma (`timeScale` = duração × cadência × 1,15, entre 1,3 e 3). O corpo fica preso só até o golpe sair, no máximo 0,75 s.
 - **Pedido guardado:** o aperto fica guardado por 0,35 s, então o clique no fim do golpe anterior não se perde.
 - **Segurar F ou Espaço:** continua atacando no ritmo da arma.

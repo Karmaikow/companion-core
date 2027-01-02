@@ -27,6 +27,7 @@ import { spendSp } from './vitals';
 import type { Target } from './Combat';
 import { gameVfx } from './vfx/engine';
 import { Shield } from './vfx/recipes';
+import { stickYaw, touchAim } from './touchAim';
 import { basicAttack, bowShot, ELEMENTS, RANK_POWER, NODE_KINDS, type WeaponKind, type EquipSlot, type ItemDef, type SpeciesKey, type ToolKey } from '@rules';
 import { basicHit, castSkill, combat } from '../build/combatStats';
 import { cadenceFired, cadencePress, markPlayerAct, playerFighting, playerHolding, styleNow, timeScale, tryCombo } from './comboState';
@@ -263,6 +264,23 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
   const shield = useMemo(() => new Shield(gameVfx), []);
   useEffect(() => () => { chargeState.active = false; vitals.blocking = false; shield.stop(); }, [shield]);
   // cópia nova do modelo (outro arquivo, outras animações): solta o esqueleto da anterior
+  // sem mouse (celular): o direcional aponta; solto, o alvo mais perto (touchAim.ts)
+  const fingerAim = (state: { camera: THREE.Camera }, at: THREE.Vector3, range: number) => touchAim(at, stickYaw(moveInput.stick, camYaw(state)), targets.values(), range);
+  /** para onde o arco carregado aponta; null = fica como está */
+  const bowAim = (state: { camera: THREE.Camera; pointer: THREE.Vector2 }, at: THREE.Vector3, range: number): number | null => {
+    const mg = mouseGround(state, at);
+    if (!mg) return fingerAim(state, at, prof.range + 1)?.yaw ?? null;
+    // mouse: o ponto sob o cursor, e um alvo bem perto dessa direção puxa a mira
+    const base = Math.atan2(mg.x - at.x, mg.z - at.z);
+    let want = base, best = 0.2;
+    targets.forEach((tg) => {
+      const dx = tg.x - at.x, dz = tg.z - at.z, dist = Math.hypot(dx, dz);
+      if (dist > range + 1.5 || dist < 0.5) return;
+      let da = Math.atan2(dx, dz) - base; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      if (Math.abs(da) < best) { best = Math.abs(da); want = Math.atan2(dx, dz); }
+    });
+    return want;
+  };
   useEffect(() => () => { mixer.stopAllAction(); releaseClone(model); }, [model, mixer]);
 
   useFrame((state, dtRaw) => {
@@ -434,9 +452,9 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
       if (aiYaw !== null) { s.yaw = aiYaw; r.rotation.y = s.yaw; say('attack', {}, { chance: 0.15 }); }
       else if (m) { s.yaw = Math.atan2(m.x - r.position.x, m.z - r.position.z); r.rotation.y = s.yaw; }
       else {
-        // celular: vira para o alvo mais perto
-        let bestD = prof.range + 1.5;
-        targets.forEach((tg) => { const dx = tg.x - r.position.x, dz = tg.z - r.position.z, dd = Math.hypot(dx, dz); if (dd < bestD && dd > 0.3) { bestD = dd; s.yaw = Math.atan2(dx, dz); r.rotation.y = s.yaw; } });
+        // celular: o direcional aponta; solto, vira para o alvo mais perto
+        const fa = fingerAim(state, r.position, prof.range + 1.5);
+        if (fa) { s.yaw = fa.yaw; r.rotation.y = s.yaw; }
       }
       const pos = r.position.clone();
       // terceiro golpe no ritmo (espada): sai o finalizador no lugar do golpe comum
@@ -454,17 +472,8 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
       cs.held += dt;
       const shot = bowShot(cs.held, prof.range, prof.power);
       charge.current = shot.charge;
-      // mira para onde a câmera olha (arraste a tela para mirar), com uma ajudinha: um alvo perto dessa direção e
-      // dentro do alcance puxa a mira para ele
-      const mg = mouseGround(state, r.position);
-      let want = mg ? Math.atan2(mg.x - r.position.x, mg.z - r.position.z) : camYaw(state), best = mg ? 0.2 : 0.85;
-      const base = want;
-      targets.forEach((tg) => {
-        const dx = tg.x - r.position.x, dz = tg.z - r.position.z, dist = Math.hypot(dx, dz);
-        if (dist > shot.range + 1.5 || dist < 0.5) return;
-        let da = Math.atan2(dx, dz) - base; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
-        if (Math.abs(da) < best) { best = Math.abs(da); want = Math.atan2(dx, dz); }
-      }); let dy = want - s.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; s.yaw += dy * Math.min(1, dt * 10);
+      const want = bowAim(state, r.position, shot.range) ?? s.yaw;
+      let dy = want - s.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; s.yaw += dy * Math.min(1, dt * 10);
       Object.assign(chargeState, { active: true, charge: shot.charge, perfect: shot.perfect, yaw: s.yaw, range: shot.range, color: fxColor });
       chargeState.pos.copy(r.position);
       s.target.copy(r.position); s.player = false;
@@ -486,6 +495,8 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
       }
     }
     if (cs.charging) return;
+        // toque rápido: o corpo ainda estava virando, e a flecha saía para o lado antigo
+        s.yaw = bowAim(state, r.position, shot.range) ?? s.yaw; r.rotation.y = s.yaw;
     // habilidade da barra (1–9): vira para o alvo, anima e dispara; investida e salto deslocam o corpo
     if (skillInput.id !== cs.skill) {
       cs.skill = skillInput.id;
@@ -494,9 +505,8 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
         const sk = q.skill;
         // dano, cura e preparação congelados no lançamento: trocar a build depois não muda o que já saiu
         const fz = q.frozen ?? castSkill(sk, 1 + RANK_POWER * (q.level - 1));
-        let best: { x: number; z: number } | null = null, bd = Math.max(sk.range, sk.radius) + 1.5;
-        targets.forEach((tg) => { const dd = Math.hypot(tg.x - r.position.x, tg.z - r.position.z); if (dd < bd && dd > 0.3) { bd = dd; best = tg; } });
-        const b = best as { x: number; z: number } | null;
+        const fa = fingerAim(state, r.position, Math.max(sk.range, sk.radius) + 1.5), b = fa?.target ?? null;
+        const bd = b ? Math.hypot(b.x - r.position.x, b.z - r.position.z) : Infinity;
         const mg = q.aimAt ? tmpAim.set(q.aimAt.x, r.position.y, q.aimAt.z) : mouseGround(state, r.position, 'skill');
         if (mg && sk.shape !== 'aura') { s.yaw = Math.atan2(mg.x - r.position.x, mg.z - r.position.z); r.rotation.y = s.yaw; }
         else if (b && sk.shape !== 'aura') { s.yaw = Math.atan2(b.x - r.position.x, b.z - r.position.z); r.rotation.y = s.yaw; }
