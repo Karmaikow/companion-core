@@ -51,4 +51,10 @@ it('com a mão girando, o escudo fica de pé; e o cajado comprido não entra no 
     const b = build(); poseGear(b.root, null, [{ gear: gear('cajado'), ...b }], clips, key);
     expect(b.turn.children[0].position.y).toBeCloseTo(0.7 * 0.97 - 0.5, 2);
   }
+  // mochila: acompanha o tronco só em parte, sem subir no ombro quando o peito gira muito
+  const bend = new THREE.AnimationClip('Correndo', 1, [new THREE.QuaternionKeyframeTrack('mao.quaternion', [0, 1], [0, 1].flatMap(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(1, 0, 0)).toArray()))]);
+  const c = build(), run = poseGear(c.root, null, [{ gear: gear('mochila'), ...c }], new Map([['run', bend]]), 'c').get('run')!, m = new THREE.AnimationMixer(c.root);
+  const play = m.clipAction(run).play(); play.time = 0.5; m.update(0); c.root.updateMatrixWorld(true);
+  const lean = new THREE.Quaternion().angleTo(c.turn.getWorldQuaternion(new THREE.Quaternion()));
+  expect(lean).toBeGreaterThan(0.2); expect(lean).toBeLessThan(0.6);
 });
