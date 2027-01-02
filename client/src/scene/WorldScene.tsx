@@ -5,9 +5,8 @@
  */
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber';
-import { EffectComposer, Bloom, Vignette, ToneMapping, SMAA } from '@react-three/postprocessing';
-import { AdaptiveResolution } from './AdaptiveResolution';
-import { SMAAPreset, ToneMappingMode } from 'postprocessing';
+import { AdaptiveResolution, startResolution, TOUCH } from './AdaptiveResolution';
+import { PostFx } from './PostFx';
 import * as THREE from 'three';
 import { BudgetLight, LightBudget, LIGHT_BUDGET } from './lightBudget';
 import { gameTime, CHUNK, WORLD_WALK_R, WORLD_ROLE, layerRole, type CompanionWorld, type WorldSite, type BiomePalette, type CreatureDef } from '@rules';
@@ -359,7 +358,7 @@ export function WorldScene(props: WorldSceneProps) {
   return (
     <Canvas
       shadows={high ? 'soft' : false}
-      dpr={high ? [1, 1.75] : [0.75, 1]}
+      dpr={startResolution(high)}
       camera={{ position: [start[0], 9, start[1] + 13], fov: 34, near: 0.3, far: 140 }}
       gl={{ antialias: false, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.NoToneMapping; }}
@@ -387,12 +386,7 @@ export function WorldScene(props: WorldSceneProps) {
       {/* luzes pontuais em número fixo: luz entrando e saindo recompilava todos os materiais (travadas) */}
       <LightBudget count={high ? LIGHT_BUDGET.high : LIGHT_BUDGET.low} />
       <AdaptiveResolution high={high} />
-      <EffectComposer multisampling={0} enableNormalPass={false}>
-        <Bloom mipmapBlur intensity={0.5 + night * 0.45} luminanceThreshold={0.8 - night * 0.12} luminanceSmoothing={0.2} />
-        <Vignette offset={0.3} darkness={0.32} />
-        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-        <SMAA preset={SMAAPreset.ULTRA} />
-      </EffectComposer>
+      <PostFx night={night} bloom={[0.5, 0.8]} shade={0.32} touch={TOUCH} />
     </Canvas>
   );
 }

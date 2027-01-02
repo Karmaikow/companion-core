@@ -6,9 +6,8 @@
  */
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { EffectComposer, Bloom, Vignette, ToneMapping, SMAA } from '@react-three/postprocessing';
-import { AdaptiveResolution } from './AdaptiveResolution';
-import { SMAAPreset, ToneMappingMode } from 'postprocessing';
+import { AdaptiveResolution, startResolution, TOUCH } from './AdaptiveResolution';
+import { PostFx } from './PostFx';
 import * as THREE from 'three';
 import { gameTime, REFUGE_BIOME, type BiomeConfig, type IdentityContractV1, type RefugeFeatures } from '@rules';
 import type { CompanionModelFiles } from '../backend/types';
@@ -167,7 +166,7 @@ export function Refuge(props: RefugeProps) {
   return (
     <Canvas
       shadows={high ? 'soft' : false}
-      dpr={high ? [1, 1.75] : [0.75, 1]}
+      dpr={startResolution(high)}
       camera={{ position: [0, 9, 13], fov: 34, near: 0.3, far: 140 }}
       gl={{ antialias: false, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.NoToneMapping; }}
@@ -200,12 +199,7 @@ export function Refuge(props: RefugeProps) {
         </>
       )}
       <AdaptiveResolution high={high} />
-      <EffectComposer multisampling={0} enableNormalPass={false}>
-        <Bloom mipmapBlur intensity={0.55 + night * 0.45} luminanceThreshold={0.78 - night * 0.12} luminanceSmoothing={0.2} />
-        <Vignette offset={0.3} darkness={0.35} />
-        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-        <SMAA preset={SMAAPreset.ULTRA} />
-      </EffectComposer>
+      <PostFx night={night} shade={0.35} touch={TOUCH} />
     </Canvas>
   );
 }

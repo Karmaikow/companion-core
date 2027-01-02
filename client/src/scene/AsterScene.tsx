@@ -9,9 +9,8 @@
 import { createContext, Suspense, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Clone, Html, useGLTF } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette, ToneMapping, SMAA } from '@react-three/postprocessing';
-import { AdaptiveResolution } from './AdaptiveResolution';
-import { SMAAPreset, ToneMappingMode } from 'postprocessing';
+import { AdaptiveResolution, startResolution, TOUCH } from './AdaptiveResolution';
+import { PostFx } from './PostFx';
 import { fitTextures } from './fitTextures';
 import * as THREE from 'three';
 import {
@@ -707,7 +706,7 @@ export function AsterScene(props: AsterSceneProps) {
     <LabelLayer.Provider value={labels}>
     <Canvas
       shadows={high ? 'soft' : false}
-      dpr={high ? [1, 1.75] : [0.75, 1]}
+      dpr={startResolution(high)}
       camera={{ position: [props.arrive.x, 9, props.arrive.z + 13], fov: 34, near: 0.3, far: out ? 900 : 400 }}
       gl={{ antialias: false, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => { gl.toneMapping = THREE.NoToneMapping; }}
@@ -726,12 +725,7 @@ export function AsterScene(props: AsterSceneProps) {
       <NpcCrowd map={props.map} world={shape} weather={props.weatherCfg} />
       <AsterLogic map={props.map} layout={props.layout} state={props.state} onTravel={props.onTravel} onPlace={props.onPlace} />
       <AdaptiveResolution high={high} />
-      <EffectComposer multisampling={0} enableNormalPass={false}>
-        <Bloom mipmapBlur intensity={0.55 + night * 0.45} luminanceThreshold={0.78 - night * 0.12} luminanceSmoothing={0.2} />
-        <Vignette offset={0.3} darkness={0.3} />
-        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-        <SMAA preset={SMAAPreset.ULTRA} />
-      </EffectComposer>
+      <PostFx night={night} shade={0.3} touch={TOUCH} />
     </Canvas>
     </LabelLayer.Provider>
     <div ref={labels as React.RefObject<HTMLDivElement>} style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', isolation: 'isolate' }} />
