@@ -15,8 +15,8 @@ import { SMAAPreset, ToneMappingMode } from 'postprocessing';
 import { fitTextures } from './fitTextures';
 import * as THREE from 'three';
 import {
-  gameTime, BRIDGE_DECKS, BRIDGE_HW, bridgeSpan, CITY_MARKERS, CITY_R, BAR_BUILDING, CITY_SCHOOLS, CRYSTAL_Y, CRATERS, DEAD_CRYSTALS, GATES, GATE_IDS, GATE_GAP, LABYRINTH_R, LABYRINTH_WALLS, MOAT_DEPTH, MOAT_IN, MOAT_OUT,
-  OUT_ARRIVAL, OUT_GATE_ARRIVE, OUT_R, OUT_WALL_R, ROAD_W, TRENCH_R, TRENCH_RINGS, WATER_Y, gateAxisPoint, onBridge, outskirtsDirt, outskirtsGatePoint, outskirtsHeight,
+  gameTime, BRIDGE_DECKS, BRIDGE_HW, bridgeSpan, CITY_MARKERS, CITY_R, BAR_BUILDING, CITY_SCHOOLS, CRYSTAL_Y, CRATERS, DEAD_CRYSTALS, GATES, GATE_IDS, GATE_GAP, LABYRINTH_R, MOAT_DEPTH, MOAT_IN, MOAT_OUT,
+  OUT_ARRIVAL, OUT_GATE_ARRIVE, OUT_R, OUT_WALL_R, ROAD_W, TRENCH_R, WATER_Y, gateAxisPoint, onBridge, outskirtsDirt, outskirtsGatePoint, outskirtsHeight,
   outskirtsPlaceName, roadDistance, visibleIn, SHOP_KINDS,
   type BiomePalette, type CityLayout, type CityMarker, type CityPiece, type CityState, type GateId, type WeatherConfig, type WeatherKind,
 } from '@rules';
@@ -41,6 +41,7 @@ import { openSchool } from '../ui/SchoolPanel';
 import { openEcosHouse } from '../ui/EcosHouse';
 import { openTower } from '../ui/TowerPanel';
 import { openBar } from '../ui/BarPanel';
+import { Outposts } from './Outposts';
 import { runeTexture } from './textures';
 import { settings } from '../settings';
 
@@ -67,6 +68,8 @@ export interface AsterSceneProps {
   onPlace: (name: string) => void;
 }
 
+/** só no desenvolvimento: `?guerra` no endereço mostra os arredores em guerra (no jogo, isso virá do servidor) */
+const WAR_PREVIEW = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('guerra');
 const C = (h: string) => new THREE.Color(h);
 const SKY_OUT: BiomePalette = { grassLight: '#9a978c', grassDark: '#6c6a62', dirt: '#6b5f50', dirtDark: '#4a4239', rockSide: '#7d7a72', rockTop: '#a5a196', rockBottom: '#5d5a53', sky: '#f2c88f', fog: '#e3bd8f', skyNight: '#262a52', fogNight: '#363a66' };
 const SKY_CITY: BiomePalette = { ...SKY_OUT, grassLight: '#b8b09c', grassDark: '#8f8a7e', sky: '#f6d4a2', fog: '#ebcfa6' };
@@ -172,8 +175,8 @@ export function OutskirtsView({ layout, state, high, walkable = true, labels = t
     <>
       <OutskirtsGround walkable={walkable} />
       <CityFromOutside layout={layout} state={state} high={high} labels={labels} />
-      <Labyrinth high={high} />
-      <TrenchesAndFields dead={state === 'destruida'} />
+      <Outposts high={high} war={WAR_PREVIEW} />
+      <DeadCrystals />
       <RunePortal x={OUT_ARRIVAL.x} z={OUT_ARRIVAL.z} y={outskirtsHeight(OUT_ARRIVAL.x, OUT_ARRIVAL.z)} color="#ffd98a" label={labels ? 'Estrada para Áster · Companion World' : undefined} />
     </>
   );
@@ -428,58 +431,20 @@ function useBridgeDecks(deck: number, side: 'fora' | 'dentro') {
 // Anéis de defesa
 // ---------------------------------------------------------------------------
 
-function Labyrinth({ high }: { high: boolean }) {
-  const { walls, glow, mirrors, ring } = useMemo(() => {
-    const walls: THREE.Matrix4[] = [], glow: THREE.Matrix4[] = [], mirrors: THREE.Matrix4[] = [], ring: Circle[] = [];
-    LABYRINTH_WALLS.forEach((w, i) => {
-      const y = outskirtsHeight(w.x, w.z);
-      walls.push(mat4(w.x, y + 1.6, w.z, w.rot, w.len, 3.2, 1.1));
-      glow.push(mat4(w.x, y + 3.25, w.z, w.rot, w.len * 0.96, 0.12, 0.5));
-      if (i % 4 === 0) mirrors.push(mat4(w.x + Math.cos(w.rot) * w.len * 0.5, y + 3.2, w.z - Math.sin(w.rot) * w.len * 0.5, w.rot, 0.5, 6.4, 1.6));
-      for (let s = -0.5; s <= 0.5; s += 0.25) ring.push({ x: w.x + Math.cos(w.rot) * w.len * s, z: w.z - Math.sin(w.rot) * w.len * s, r: 0.95 });
-    });
-    return { walls, glow, mirrors, ring };
-  }, []);
-  useColliders('aster-labyrinth', ring);
-  const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
-  const mat = useMemo(() => ({
-    stone: new THREE.MeshLambertMaterial({ color: '#dfe1e8' }),
-    glow: new THREE.MeshBasicMaterial({ color: new THREE.Color('#bfe6ff').multiplyScalar(1.4), toneMapped: false }),
-    mirror: new THREE.MeshBasicMaterial({ color: new THREE.Color('#d9f2ff').multiplyScalar(1.25), toneMapped: false, transparent: true, opacity: 0.85 }),
-  }), []);
-  return (
-    <group>
-      <Instanced geometry={geo} material={mat.stone} matrices={walls} shadows={high} />
-      <Instanced geometry={geo} material={mat.glow} matrices={glow} />
-      <Instanced geometry={geo} material={mat.mirror} matrices={mirrors} />
-    </group>
-  );
-}
-
-function TrenchesAndFields({ dead }: { dead: boolean }) {
-  const { runes, crystals } = useMemo(() => {
-    const runes: THREE.Matrix4[] = [], crystals: THREE.Matrix4[] = [];
-    for (const t of TRENCH_RINGS) for (const side of [-4.6, 4.6]) {
-      const r = t + side, n = Math.floor((2 * Math.PI * r) / 11);
-      for (let i = 0; i < n; i++) {
-        const a = (i + (side > 0 ? 0.5 : 0)) * (2 * Math.PI / n), x = Math.cos(a) * r, z = Math.sin(a) * r;
-        if (roadDistance(x, z) < ROAD_W + 1.5) continue;
-        runes.push(mat4(x, outskirtsHeight(x, z) + 0.45, z, -a, 0.7, 0.9, 0.7));
-      }
-    }
+function DeadCrystals() {
+  const crystals = useMemo(() => {
+    const crystals: THREE.Matrix4[] = [];
     for (const c of DEAD_CRYSTALS) crystals.push(mat4(c.x, outskirtsHeight(c.x, c.z) + c.h * 0.4, c.z, c.rot, 0.45 * c.h * 0.5, c.h, 0.45 * c.h * 0.5, c.tilt));
-    return { runes, crystals };
+    return crystals;
   }, []);
   const ring = useMemo(() => DEAD_CRYSTALS.filter((c) => c.h > 2).map((c) => ({ x: c.x, z: c.z, r: 0.5 })), []);
   useColliders('aster-crystals', ring);
-  const geo = useMemo(() => ({ rune: new THREE.BoxGeometry(1, 1, 1), shard: new THREE.OctahedronGeometry(1, 0) }), []);
+  const geo = useMemo(() => ({ shard: new THREE.OctahedronGeometry(1, 0) }), []);
   const mat = useMemo(() => ({
-    rune: new THREE.MeshBasicMaterial({ color: new THREE.Color(dead ? '#7a3b2c' : '#ff9a5c').multiplyScalar(dead ? 1 : 1.3), toneMapped: false }),
     shard: new THREE.MeshLambertMaterial({ color: '#4d4760', emissive: '#1d1830', flatShading: true }),
-  }), [dead]);
+  }), []);
   return (
     <group>
-      <Instanced geometry={geo.rune} material={mat.rune} matrices={runes} />
       <Instanced geometry={geo.shard} material={mat.shard} matrices={crystals} shadows />
     </group>
   );

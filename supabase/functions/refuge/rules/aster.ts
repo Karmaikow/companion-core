@@ -118,33 +118,6 @@ export const DEAD_CRYSTALS: DeadCrystal[] = (() => {
   return out;
 })();
 
-export interface LabyrinthWall { x: number; z: number; len: number; rot: number }
-/**
- * Paredes do Labirinto Prismático (provisórias, até o ADM montar as dele): arcos de pedra clara em três anéis, com
- * aberturas desencontradas — o caminho até a muralha sempre existe, mas não em linha reta (fora as estradas).
- */
-export const LABYRINTH_WALLS: LabyrinthWall[] = (() => {
-  const out: LabyrinthWall[] = [];
-  const rings = [OUT_WALL_R + 17, OUT_WALL_R + 25, OUT_WALL_R + 33];
-  rings.forEach((r, ri) => {
-    const seg = 7, n = Math.floor((2 * Math.PI * r) / seg);
-    for (let i = 0; i < n; i++) {
-      const a = (i + 0.5) * (2 * Math.PI / n), x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (roadDistance(x, z) < ROAD_W + 2) continue;
-      // aberturas: em cada anel, num lugar diferente
-      if (hash(ri, Math.floor(i / 3), 31) < 0.28) continue;
-      out.push({ x, z, len: seg * 0.92, rot: -a + Math.PI / 2 });
-    }
-  });
-  // paredes radiais curtas, fechando corredores
-  for (let k = 0; k < 40; k++) {
-    const a = hash(k, 41) * Math.PI * 2, r = OUT_WALL_R + 21 + (k % 2) * 8, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (roadDistance(x, z) < ROAD_W + 3) continue;
-    out.push({ x, z, len: 8, rot: -a });
-  }
-  return out;
-})();
-
 /** Relevo dos arredores: platô da cidade, labirinto plano, trincheiras fundas, campos ondulados com crateras, morros na borda. */
 export function outskirtsHeight(x: number, z: number): number {
   const r = Math.hypot(x, z);

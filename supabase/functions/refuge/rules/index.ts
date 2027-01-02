@@ -15,6 +15,7 @@ export * from './anim.ts';
 export * from './biome.ts';
 export * from './worldgen.ts';
 export * from './aster.ts';
+export * from './outskirts.ts';
 export * from './look.ts';
 export * from './combat/skills.ts';
 export * from './combat/techniques.ts';
