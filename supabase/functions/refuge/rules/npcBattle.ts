@@ -15,7 +15,7 @@ export interface FighterStats { hp: number; atk: number; def: number; /** alcanc
 const DIVISION_STATS: Record<Division, FighterStats> = {
   guarda: { hp: 340, atk: 20, def: 24, range: 1.7, every: 1.4, speed: 2 },
   infantaria: { hp: 440, atk: 28, def: 28, range: 1.9, every: 2, speed: 1.7 },
-  patrulha: { hp: 190, atk: 24, def: 10, range: 11, every: 1.6, speed: 2.5 },
+  patrulha: { hp: 190, atk: 24, def: 10, range: 15, every: 1.6, speed: 2.5 },
   artilharia: { hp: 180, atk: 38, def: 8, range: 17, every: 4, speed: 1.5 },
   guardioes: { hp: 200, atk: 20, def: 12, range: 9, every: 2.2, speed: 1.8 },
   engenharia: { hp: 230, atk: 12, def: 14, range: 1.7, every: 1.8, speed: 2 },
@@ -27,7 +27,7 @@ const DIVISION_STATS: Record<Division, FighterStats> = {
 export function npcStats(m: NpcMilitary): FighterStats {
   const b = DIVISION_STATS[m.division], k = (1 + 0.08 * (m.level - 1)) * (1 + 0.06 * RANKS[m.rank].order);
   // no Alto Comando cada um luta do seu jeito: o alcance vem da arma
-  const range = m.division === 'comando' ? (m.weapon === 'arco' ? 12 : m.weapon === 'magia' || m.weapon === 'cajado' || m.weapon === 'varinha' ? 10 : b.range) : b.range;
+  const range = m.division === 'comando' ? (m.weapon === 'arco' ? 15 : m.weapon === 'magia' || m.weapon === 'cajado' || m.weapon === 'varinha' ? 10 : b.range) : b.range;
   return { ...b, range, hp: m.hp || Math.round(b.hp * k), atk: Math.round(b.atk * k), def: Math.round((b.def + (m.shield ? 8 : 0)) * k) };
 }
 const MONSTER_STATS: Record<WarMonster, FighterStats> = {
@@ -80,6 +80,8 @@ export interface Battle {
 }
 
 const LIGHT_HEAL = 0.006;
+/** monstro a esta distância faz o apoio recuar, e só volta quando ele está mais longe que a segunda (m) */
+const SAFE_R = 4.2, SAFE_BACK = 6.5;
 const GATE_HALF = 2.2, REST_Z = -6, TAUNT_R = 7, AGGRO_R = 6;
 /** cada guardião tira 30% do dano do portão, até 60% */
 const BARRIER = 0.3, BARRIER_MAX = 0.6, BARRIER_R = 9;
@@ -90,14 +92,17 @@ const BACK_AT = 0.7;
 
 /** máquinas de pé ao mesmo tempo, onde cabem, quem está perto o bastante para montar e o conserto por segundo */
 export const MACHINE_LIMIT = 3;
-const SLOTS = [{ x: -3.8, z: 4.4 }, { x: 3.8, z: 4.4 }, { x: -7.5, z: 3.6 }, { x: 7.5, z: 3.6 }], BUILD_R = 1.5, MACHINE_REPAIR = 0.02, FREEZE = 2.5;
+const SLOTS = [{ x: -5.2, z: 4.6 }, { x: 5.2, z: 4.6 }, { x: -9, z: 3.8 }, { x: 9, z: 3.8 }], BUILD_R = 1.5, MACHINE_REPAIR = 0.02, FREEZE = 2.5;
 /** com quanto da vida a máquina já nasce no chão da obra */
 const FRAME_HP = 0.25;
 
-/** posto de cada função: linha (z) e largura entre vizinhos */
+/**
+ * Posto de cada função: linha (z) e largura entre vizinhos. De fora para dentro: cavalaria, infantaria, guarda e, atrás,
+ * arqueiros e magos. Engenheiros se espalham pelos lados, junto das máquinas (pedido de Didi, 2027-01-02).
+ */
 const LINE: Record<NpcMilitary['duty'], { z: number; gap: number }> = {
-  segurar: { z: 3, gap: 1.7 }, proteger: { z: 6, gap: 2.2 }, reconhecer: { z: 11, gap: 3.5 }, bombardear: { z: -4, gap: 2.5 },
-  barreira: { z: -2.5, gap: 2 }, reparar: { z: 1.1, gap: 2.6 }, reforcar: { z: 5, gap: 4 }, romper: { z: 8, gap: 3 },
+  reforcar: { z: 8.6, gap: 3 }, romper: { z: 8.6, gap: 2.4 }, proteger: { z: 6.8, gap: 2.2 }, segurar: { z: 5.2, gap: 1.7 },
+  reconhecer: { z: 3.4, gap: 2.4 }, barreira: { z: 1.7, gap: 2 }, reparar: { z: 3.8, gap: 6.5 }, bombardear: { z: -4, gap: 2.5 },
 };
 
 export function newBattle(opts: { seed: number; units: readonly { id: string; mil: NpcMilitary }[]; waves: Battle['waves']; gateHp: number; crystalHp?: number; stock?: MachineStock }): Battle {
@@ -246,8 +251,7 @@ function soldier(b: Battle, f: Fighter, aster: readonly Fighter[], horde: readon
     if (f.z < -4 || walk(f, { x: f.home.x * 0.6, z: REST_Z }, dt)) { f.mood = 'curando'; f.hp = Math.min(f.max, f.hp + f.max * REST_HEAL * dt); } else f.mood = 'recuando';
     return;
   }
-  const back = m.duty === 'bombardear' || m.duty === 'barreira';
-  const post = b.order === 'recuar' ? { x: f.home.x, z: back ? f.home.z : -Math.abs(f.home.z) * 0.4 - 1.5 } : b.order === 'avancar' && !back && m.duty !== 'reparar' ? { x: f.home.x, z: f.home.z + 7 } : f.home;
+  const post = b.order === 'recuar' ? { x: f.home.x, z: f.home.z < 0 ? f.home.z : -f.home.z * 0.4 - 1.5 } : b.order === 'avancar' && m.duty !== 'bombardear' && m.duty !== 'barreira' && m.duty !== 'reparar' ? { x: f.home.x, z: f.home.z + 7 } : f.home;
   const hold = () => { if (walk(f, post, dt)) { f.mood = 'posto'; f.yaw = 0; } else f.mood = 'andando'; };
   /** pode sair atrás de alguém até `leash` do posto */
   const chase = (t: Fighter | null, leash: number) => {
@@ -256,6 +260,15 @@ function soldier(b: Battle, f: Fighter, aster: readonly Fighter[], horde: readon
     f.mood = 'lutando'; walk(f, t, dt, f.range * 0.9); return true;
   };
   const foe = nearest(f, foes), leash = b.order === 'recuar' ? 1.5 : 5;
+
+  // apoio não fica na briga: com monstro em cima, vai para trás da muralha até a linha limpar
+  if (!inside && gateUp && foe && (m.duty === 'reparar' || m.duty === 'barreira') && dist(f, foe) < (f.z < 0 ? SAFE_BACK : SAFE_R)) {
+    const shot = m.duty === 'barreira' && dist(f, foe) <= f.range && f.wait <= 0;
+    if (f.z > -2 && !walk(f, { x: f.home.x * 0.3, z: -2.5 }, dt)) f.mood = 'recuando';
+    else f.mood = m.duty === 'barreira' ? 'barreira' : 'posto';
+    if (shot) strike(b, f, foe, foes);
+    return;
+  }
 
   switch (m.duty) {
     case 'reparar': {
@@ -273,7 +286,7 @@ function soldier(b: Battle, f: Fighter, aster: readonly Fighter[], horde: readon
         return;
       }
       if (gateUp && b.gate.hp < b.gate.max && b.order !== 'recuar') {
-        if (walk(f, { x: f.home.x, z: 1.1 }, dt)) { f.mood = 'reparando'; f.yaw = Math.PI; b.gate.hp = Math.min(b.gate.max, b.gate.hp + b.gate.max * REPAIR * pace * dt); } else f.mood = 'andando';
+        if (walk(f, { x: Math.max(-2.6, Math.min(2.6, f.home.x)), z: 1.1 }, dt)) { f.mood = 'reparando'; f.yaw = Math.PI; b.gate.hp = Math.min(b.gate.max, b.gate.hp + b.gate.max * REPAIR * pace * dt); } else f.mood = 'andando';
         return;
       }
       if (inside && chase(foe, leash)) return;
@@ -291,8 +304,8 @@ function soldier(b: Battle, f: Fighter, aster: readonly Fighter[], horde: readon
       return hold();
     }
     case 'reconhecer':
-      // atira de longe e cede terreno até o portão
-      if (foe && dist(f, foe) < 4.5 && f.z > 1.5 && !inside) { f.mood = 'recuando' as FighterMood; walk(f, { x: f.x * 0.9, z: Math.max(1.2, f.z - 3) }, dt); f.mood = 'lutando'; if (f.wait <= 0) strike(b, f, foe, foes); return; }
+      // atira de longe; se encostam, cede terreno e continua de dentro do portão
+      if (foe && dist(f, foe) < 4.5 && f.z > REST_Z && !inside) { walk(f, { x: f.x * 0.9, z: Math.max(REST_Z, f.z - 3) }, dt); f.mood = 'lutando'; if (f.wait <= 0) strike(b, f, foe, foes); return; }
       if (foe && dist(f, foe) <= f.range) return strike(b, f, foe, foes);
       if (inside && chase(foe, leash)) return;
       return hold();

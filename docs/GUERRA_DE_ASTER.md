@@ -113,6 +113,21 @@ Marcado com 🖥 o que **precisa do servidor** (Supabase); o resto dá para faze
 - [ ] Cidade destruída: ruína por código + modelos das peças-chave
 - [ ] Modelos: Cibel, guardas, heróis, torres, chefe general, monstros de guerra
 
+**Hoje no mapa (2027-01-02):** relevo, fosso, pontes, estradas, crateras e cristais mortos existem. As paredes do Labirinto são
+caixas provisórias e as quatro avenidas passam retas por ele, então ninguém precisa entrar. Trincheiras e Campos não têm construções.
+
+**Labirinto (proposta, falta a aprovação de Didi), por setor e no tamanho atual (raio de 85 a 108 m):**
+- Na paz a avenida fica aberta. Na guerra, três barreiras de cristal a fecham e a horda faz um zigue-zague até a ponte.
+- Quatro torres de arqueiros, quatro lugares de máquina e dois becos com baú. Cavalaria antes da entrada; magos e arqueiros atrás.
+- Traçado fixo e igual para todos, com teste de que sempre existe caminho até o portão.
+
+**Peças 3D** pelo `tripo-cli` (modelo H3.1, 20 créditos cada com textura, `-p face_limit=6000` a 8000; telemetria desligada com
+`TRIPO_ANALYTICS_ENABLED=0`). A chave fica só no computador de Didi, nunca no repositório:
+- [ ] Labirinto: parede e torre (pilotos gerados, esperam aprovação), pilar de canto, barreira de cristal, arco
+- [ ] Trincheiras: parapeito, marco rúnico, plataforma de artilharia, abrigo
+- [ ] Campos: posto de vigia, acampamento, sirene mágica, ruína
+- [ ] Apoio: oficina dos engenheiros, enfermaria, fenda de onde a horda sai
+
 ### Fase C — NPCs e torres
 - [ ] Cibel (fada rainha) e o painel de entregas
 - [ ] Guardas e heróis (IA aliada): fichas e funções em `CHAMADO_A_ASTER.md`

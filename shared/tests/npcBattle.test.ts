@@ -70,4 +70,25 @@ describe('batalha dos NPCs', () => {
     const b = start(duties.map((duty, i) => ({ id: 'u' + i, mil: mil('guarda', { duty }) })), [wave(0, 10), wave(20, 6, 'distancia'), wave(30, 3, 'pesado')]);
     run(b, 200, () => { for (const f of b.fighters) { expect(Number.isFinite(f.x + f.z + f.hp)).toBe(true); expect(Math.hypot(f.x, f.z)).toBeLessThan(60); } });
   });
+  it('formação: cavalaria na frente, infantaria e guarda no meio, arqueiros e magos atrás', () => {
+    const b = start(team(['cavalaria', 2], ['cavalaria-pesada', 2], ['infantaria', 2], ['guarda', 2], ['patrulha', 2], ['guardioes', 2]), [wave(300, 1)]);
+    const z = (id: string) => b.fighters.filter((f) => f.id.replace(/\d+$/, '') === id).map((f) => f.home.z);
+    const front = Math.min(...z('cavalaria'), ...z('cavalaria-pesada')), mid = [...z('infantaria'), ...z('guarda')], back = Math.max(...z('patrulha'), ...z('guardioes'));
+    expect(front).toBeGreaterThan(Math.max(...mid)); expect(Math.min(...mid)).toBeGreaterThan(back);
+  });
+  it('engenheiros ficam espalhados, perto das máquinas, e vêm consertar o portão', () => {
+    const b = start(team(['engenharia', 3]), [wave(300, 1)]), xs = b.fighters.map((f) => f.home.x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(12);
+    b.gate.hp = 1000; run(b, 25); expect(b.gate.hp).toBeGreaterThan(1200);
+    for (const f of b.fighters) expect(Math.abs(f.x)).toBeLessThan(5);
+  });
+  it('pressionado, o arqueiro recua pelo portão e segue atirando de dentro', () => {
+    const b = start(team(['patrulha', 1]), [wave(0, 1, 'pesado')]), f = b.fighters[0]; let inside = false, hitFromInside = false;
+    run(b, 60, () => { if (f.z < 0) { inside = true; hitFromInside ||= b.events.some((e) => e.kind === 'golpe' && e.from === f.id); } });
+    expect(inside).toBe(true); expect(hitFromInside).toBe(true);
+  });
+  it('recuar traz arqueiros e magos para dentro também', () => {
+    const b = start(team(['patrulha', 2], ['guardioes', 2]), [wave(300, 1)]); b.order = 'recuar'; run(b, 20);
+    for (const f of b.fighters) expect(f.z).toBeLessThan(0);
+  });
 });
