@@ -14,6 +14,7 @@ import { ResourceChoices } from './ResourceChoices';
 import { hoverCursor } from '../ui/gameCursor';
 import { setEcosWorld, findNode, isAvailable } from '../ecos/worldNodes';
 import { colliders, companionFocus, moveRequest } from './world';
+import { walkedAway } from '../ecos/quickGather';
 import { gameVfx } from './vfx/engine';
 import { gatherChips, gatherReward } from './vfx/recipes';
 import { gatherHit, sway } from './gatherStrike';
@@ -267,13 +268,15 @@ export function WorldResources({ cw, center, weather }: { cw: CompanionWorld; ce
     useEcos.getState().select(useEcos.getState().selected === id ? null : id);
   };
   // último "anda até ali" da pessoa quando o recurso foi marcado (por clique, lista ou teleporte do ADM)
-  const pickedAt = useRef(-1);
-  useEffect(() => { pickedAt.current = moveRequest.user; }, [selected]);
-  // o cartão fecha quando a pessoa manda andar para outro lugar ou a Mayuna fica longe do recurso
+  const pickedAt = useRef(-1), nearest = useRef(Infinity);
+  useEffect(() => { pickedAt.current = moveRequest.user; nearest.current = Infinity; }, [selected]);
+  // o cartão fecha quando a pessoa manda andar para outro lugar ou o Companion se afasta do recurso (direcional, teclado)
   useFrame(() => {
     if (!selected) return;
     const n = findNode(selected);
-    if (!n || moveRequest.user !== pickedAt.current || Math.hypot(n.x - companionFocus.x, n.z - companionFocus.z) > 30) useEcos.getState().select(null);
+    const d = n ? Math.hypot(n.x - companionFocus.x, n.z - companionFocus.z) : Infinity;
+    nearest.current = Math.min(nearest.current, d);
+    if (!n || moveRequest.user !== pickedAt.current || walkedAway(d, nearest.current)) useEcos.getState().select(null);
   });
   // a plaquinha aparece no selecionado, no que está sendo coletado e no mais perto do Companion (ao alcance)
   const me = companionFocus;

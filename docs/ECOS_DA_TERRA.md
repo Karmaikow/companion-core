@@ -138,6 +138,9 @@ A qualidade do resultado depende de quantos ingredientes estavam na faixa ideal.
 
 ## Interface
 
+- O cartão do recurso fecha sozinho quando a pessoa se afasta (`walkedAway`, `ecos/quickGather.ts`): mais de 6 m, e 3 m além
+  do ponto mais perto a que chegou. "+2 madeira" fica 6 s e some; no celular deitado aparece ao lado do menu ☰ e não recebe toque.
+
 - **Desktop:**
   - objetivo no topo esquerdo;
   - minimapa do vale e indícios no topo direito;

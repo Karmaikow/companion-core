@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { NODE_KINDS, type ResourceNode } from '@rules';
 import { useEcos, toolBelt } from './ecosStore';
 import type { EcosView } from './types';
-import { pickApproach } from './quickGather';
+import { LOOT_SHOW_MS, lootLeft, pickApproach, recentLoot, walkedAway } from './quickGather';
 
 const erva: ResourceNode = { id: 'teste-erva', kind: 'erva', x: 0, z: 0 };
 const now = 1_800_000_000_000;
@@ -17,6 +17,33 @@ function view(over: { tools?: string[]; amount?: number; bagUsed?: number } = {}
     config: { bag: 60 },
   } as unknown as EcosView;
 }
+
+describe('mensagem do que foi coletado', () => {
+  const r = [{ key: 'a', qty: 2, at: now }, { key: 'a', qty: 1, at: now - 1000 }, { key: 'b', qty: 4, at: now - LOOT_SHOW_MS }];
+  it('soma o mesmo lote e some depois do prazo', () => {
+    expect(recentLoot(r, now)).toEqual([['a', 3]]);
+    expect(recentLoot(r, now + LOOT_SHOW_MS)).toEqual([]);
+  });
+  it('sabe quando conferir de novo, e para quando acabou', () => {
+    expect(lootLeft(r, now)).toBe(LOOT_SHOW_MS - 1000);
+    expect(lootLeft(r, now + LOOT_SHOW_MS)).toBe(0);
+  });
+});
+
+describe('fechar o cartão ao se afastar', () => {
+  it('aberto ao lado do recurso: fecha ao passar de 6 m', () => {
+    expect(walkedAway(3, 2)).toBe(false);
+    expect(walkedAway(5.9, 2)).toBe(false);
+    expect(walkedAway(6.1, 2)).toBe(true);
+  });
+  it('aberto de longe: chegar perto não fecha, ir embora fecha', () => {
+    expect(walkedAway(18, 18)).toBe(false);
+    expect(walkedAway(12, 12)).toBe(false);
+    expect(walkedAway(20, 18)).toBe(false);
+    expect(walkedAway(21.5, 18)).toBe(true);
+    expect(walkedAway(31, 31)).toBe(true);
+  });
+});
 
 describe('pickApproach (coleta com um clique)', () => {
   beforeEach(() => { toolBelt.get = () => undefined; });
