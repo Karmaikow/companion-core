@@ -928,3 +928,10 @@
 .game-ui .panel-chat .chat-input button:disabled { background: #0d1726a6 !important; border-color: #dcbc7a4d !important; }
 .game-ui .panel-chat .line.me { background: #5a4722d9; border-color: #dcbc7a66; } /* a fala da pessoa em âmbar, para não confundir com a da Companion */
 .game-ui.touch-land:has(.res-menu.dock) :is(.skills-peek, .touch-moves) { visibility: hidden; } /* o cartão é translúcido: os botões de trás apareceriam */
+
+/* monitor de FPS (modo GOD ou ?medir) */
+.fps-meter { position: fixed; z-index: 44; left: 50%; top: calc(max(6px, env(safe-area-inset-top)) + 50px); transform: translateX(-50%); display: flex; gap: 8px; align-items: baseline; padding: 3px 10px; border-radius: 8px; background: #0b1220d9; color: #cfd6ea; font-size: 0.72rem; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.fps-meter b { font-size: 0.95rem; color: #f4ead2; }
+.fps-meter.good b { color: #8fe08a; }
+.fps-meter.mid b { color: #ffd77a; }
+.fps-meter.bad b { color: #ff9a86; }

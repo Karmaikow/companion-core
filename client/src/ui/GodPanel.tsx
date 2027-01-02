@@ -22,6 +22,8 @@ import { useGod, type TpPlace } from './godMode';
 import { usePacto, uuid } from '../pacto/pactoStore';
 import { useEcos, amountOf } from '../ecos/ecosStore';
 import { envNow } from '../ecos/worldNodes';
+import { METER_URL, usePerfMeter } from '../scene/perfMeter';
+import { FpsMeter } from './FpsMeter';
 
 type Tab = 'poderes' | 'teleporte' | 'coleta' | 'monstros' | 'itens' | 'modelo' | 'habilidades' | 'perfil';
 const TABS: [Tab, string][] = [['poderes', 'Poderes'], ['teleporte', 'Teleporte'], ['coleta', 'Coleta'], ['monstros', 'Monstros'], ['itens', 'Itens'], ['modelo', 'Modelo 3D'], ['habilidades', 'Habilidades'], ['perfil', 'Classe e essência']];
@@ -40,9 +42,10 @@ export function GodMode({ inWorld, ...where }: { inWorld: boolean } & Where) {
     supabase().functions.invoke(REFUGE, { body: { action: 'whoami' } }).then(({ data }) => { if (alive) useGod.getState().setAdmin(!!(data as { admin?: boolean } | null)?.admin); }, () => {});
     return () => { alive = false; };
   }, [online]);
-  if (!admin) return null;
+  if (!admin) return METER_URL ? <FpsMeter /> : null;
   return (
     <>
+      <FpsMeter />
       {open && createPortal(<GodPanel inWorld={inWorld} where={where} />, document.body)}
     </>
   );
@@ -83,6 +86,7 @@ function GodPanel({ inWorld, where }: { inWorld: boolean; where: Where }) {
 function Powers() {
   const on = useGod((g) => g.on), setOn = useGod((g) => g.setOn);
   const toast = useGame((s) => s.toast);
+  const fps = usePerfMeter((s) => s.on), setFps = usePerfMeter((s) => s.setOn);
   return (
     <div className="god-col">
       <button className={'god-switch' + (on ? ' on' : '')} onClick={() => setOn(!on)} aria-pressed={on}>
@@ -95,6 +99,10 @@ function Powers() {
         <li>Habilidades sem recarga</li>
         <li>Seus golpes e habilidades causam muito mais dano</li>
       </ul>
+      <div className="god-row">
+        <button className={fps ? 'on' : ''} aria-pressed={fps} onClick={() => setFps(!fps)}>{fps ? 'Monitor de FPS ligado' : 'Monitor de FPS desligado'}</button>
+        <small className="god-hint">Fica na tela e vale para este aparelho.</small>
+      </div>
       <div className="god-row">
         <button onClick={() => { healCompanion(vitals.hpMax); vitals.sp = vitals.spMax; vitals.st = vitals.stMax; toast('Vida, SP e stamina cheios.', 'gold'); }}>Curar tudo</button>
         <button onClick={() => { if (!reviveCompanion(true)) toast('Ela não está desmaiada.', 'soft'); }}>Levantar</button>
