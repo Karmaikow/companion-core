@@ -51,6 +51,12 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
   por quadro armados e 15 ms sem arma (cidade vazia: 12).
 - Encaixes conferidos: Guarda espada 0,72 e escudo 0,5; Arqueiro arco 0,8; Engenheiro
   machado 0,62 (segura 0,33) e mochila 0,36; Cavaleiro Pesado marreta 0,7 (segura 0,55, senão tapa o rosto).
+- **Posição de carregar** (`scene/gearPose.ts`): parado, andando e correndo, cada tipo tem uma posição em relação ao corpo, com um
+  pouco do balanço da mão: arco de pé com a flecha para a frente, escudo de pé virado para fora, cajado quase na vertical com o
+  pé no chão, espada e martelo com a ponta para a frente e para fora. Antes o item girava com o punho (o arco deitava e o cajado
+  entrava no peito). No golpe, espada, martelo e machado seguem o punho. Vira mais uma faixa de cada animação, calculada uma vez
+  por modelo (~10 ms) e guardada; por quadro não custa nada a mais. A inclinação da aba (`tilt`) vale um terço nas armas da mão
+  direita fora do golpe.
 - Falta: a arma ainda não muda o golpe no mundo (não há combate de NPC); na prévia da aba o Golpe já segue a arma.
 
 ## Doutrina × jogo

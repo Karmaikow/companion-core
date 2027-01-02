@@ -10,6 +10,7 @@ import type { CompanionModelFiles } from '../backend/types';
 import { STANDARD_SLOTS } from '../m2m/slots';
 import { facingYaw, loadCompanionBundle, restBox, sanitizeSkins } from './companionGltf';
 import { fitTextures } from './fitTextures';
+import { poseGear } from './gearPose';
 import { attachNpcGear } from './npcGear';
 
 export interface WalkerBody { model: THREE.Object3D; mixer: THREE.AnimationMixer; actions: Map<string, THREE.AnimationAction>; /** m/s em que o passo do clipe não patina */ walk: number; run: number }
@@ -44,7 +45,7 @@ export async function loadWalkerBody(files: WalkerFiles, kinds: readonly string[
     return true;
   });
   const fallbackPool = pool.length ? pool : loaded.clips;
-  let walk = 0.7, run = 1.4;
+  let walk = 0.7, run = 1.4, clips = new Map<string, THREE.AnimationClip>(), still = false;
   for (const k of kinds) {
     const ref = parseAnimRef(opts.slots?.[k]);
     const c2 = (ref && ref !== 'procedural'
@@ -53,17 +54,22 @@ export async function loadWalkerBody(files: WalkerFiles, kinds: readonly string[
       ?? (CLIP[k] ? fallbackPool.find((x) => x.clip.name === CLIP[k]) : null)
       ?? fallbackPool.find((x) => x.kind === k);
     if (!c2) continue;
-    actions.set(k, mixer.clipAction(c2.clip.clone()));
+    clips.set(k, c2.clip);
     if (k === 'walk') walk = Math.max(0.3, c2.stride * scale);
     if (k === 'run') run = Math.max(walk * 1.4, c2.stride * scale);
   }
   // sem "parado": o primeiro quadro do andar (em vez da pose de braços abertos)
-  if (!actions.has('idle')) {
+  if (!clips.has('idle')) {
     const base = fallbackPool.find((x) => x.kind === 'walk') ?? fallbackPool.find((x) => x.kind === 'run') ?? fallbackPool[0];
-    if (base) { const a = mixer.clipAction(base.clip.clone()); a.timeScale = 0; actions.set('idle', a); }
+    if (base) { clips.set('idle', base.clip); still = true; }
   }
+  if (files.gear?.length) {
+    const { held, chest } = await attachNpcGear(holder, files.gear, opts.size ?? 1);
+    clips = poseGear(model, chest, held, clips, files.url + '|' + files.anims.map((a) => a.url).join() + '|' + JSON.stringify(files.gear));
+  }
+  for (const [k, c2] of clips) actions.set(k, mixer.clipAction(c2.clone()));
   const idle = actions.get('idle');
+  if (idle && still) idle.timeScale = 0;
   if (idle) { idle.reset().play(); mixer.update(0); }
-  if (files.gear?.length) await attachNpcGear(holder, files.gear, opts.size ?? 1);
   return { model: holder, mixer, actions, walk, run };
 }
