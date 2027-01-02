@@ -29,7 +29,7 @@ function aim(axis: 'x' | 'y' | 'z', main: THREE.Vector3, near: THREE.Vector3): T
  * peito, `arm` = direção do antebraço.
  */
 export function carryPose(kind: NpcGearKind, clip: string, hand: THREE.Vector3, arm: THREE.Vector3): THREE.Quaternion | null {
-  if (FREE.test(clip) || kind === 'mochila') return null;
+  if (FREE.test(clip) || kind === 'mochila' || kind === 'cauda') return null;
   if (kind === 'escudo') return aim('z', v(hand.x, 0, hand.z).normalize().add(v(0.25, 0, 0.75)), v(0.08, 1, 0)); // de pé, virado para fora
   if (kind === 'arco') return clip === 'shoot'
     ? aim('x', v(arm.x, arm.y * 0.5, arm.z).normalize().add(v(0, 0, 0.35)), v(0, 1, 0)) // de pé, a flecha segue o braço
@@ -44,7 +44,7 @@ const cache = new Map<string, Posed>();
 
 /** As animações com a faixa de cada item. `model` na pose de ligação, `key` = corpo + itens (a conta é feita uma vez só). */
 export function poseGear(model: THREE.Object3D, chest: THREE.Object3D | null, held: readonly HeldGear[], clips: ReadonlyMap<string, THREE.AnimationClip>, key: string): Map<string, THREE.AnimationClip> {
-  const todo = held.filter((h) => h.gear.kind !== 'mochila');
+  const todo = held.filter((h) => h.gear.kind !== 'mochila' && h.gear.kind !== 'cauda');
   if (!todo.length) return new Map(clips);
   key += '|' + [...clips.keys()].join();
   let posed = cache.get(key);

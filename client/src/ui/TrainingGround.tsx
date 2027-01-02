@@ -81,7 +81,7 @@ export function TrainingGround({ npcs }: { npcs: NpcDef[] }) {
           const moods = new Map<FighterMood, number>(); for (const f of mine) moods.set(f.mood, (moods.get(f.mood) ?? 0) + 1);
           return <tr key={n.slug}>
             <th scope="row">{n.name}{n.military!.aura && <small className="hint"> {COMMAND_AURAS[n.military!.aura].label}</small>}</th><td>{BATTLE_DUTIES[n.military!.duty].label}</td><td>{npcStats(n.military!).hp}</td>
-            <td>{battle ? [...moods].map(([m, q]) => `${q} ${MOOD_LABEL[m]}`).join(', ') || 'ninguém' : <input type="number" min={0} max={most(n)} value={many(n)} aria-label={`Quantos: ${n.name}`} onChange={(e) => setCount({ ...count, [n.slug]: Math.max(0, Math.min(most(n), Math.round(Number(e.target.value) || 0))) })} />}</td>
+            <td>{battle ? [...moods].map(([m, q]) => `${q} ${MOOD_LABEL[m]}`).join(', ') + (mine[0]?.tails ? `, ${mine[0].tails} ${mine[0].tails === 1 ? 'cauda' : 'caudas'}` : '') || 'ninguém' : <input type="number" min={0} max={most(n)} value={many(n)} aria-label={`Quantos: ${n.name}`} onChange={(e) => setCount({ ...count, [n.slug]: Math.max(0, Math.min(most(n), Math.round(Number(e.target.value) || 0))) })} />}</td>
           </tr>;
         })}</tbody>
       </table>

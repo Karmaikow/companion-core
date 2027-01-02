@@ -73,8 +73,8 @@ export interface NpcPlace {
  * de 1 m; `hold` = onde a mão segura, de baixo (0) para cima (1) do objeto de pé; `flip` = o arquivo vem com a ponta para
  * baixo (as espadas do Tripo); `back` = quanto afasta das costas.
  */
-export type NpcGearKind = 'espada' | 'martelo' | 'lanca' | 'cajado' | 'arco' | 'escudo' | 'mochila';
-export const NPC_GEAR: Record<NpcGearKind, { label: string; bone: 'mao_direita' | 'mao_esquerda' | 'peito'; size: number; hold: number; flip: boolean; back: number }> = {
+export type NpcGearKind = 'espada' | 'martelo' | 'lanca' | 'cajado' | 'arco' | 'escudo' | 'mochila' | 'cauda';
+export const NPC_GEAR: Record<NpcGearKind, { label: string; bone: 'mao_direita' | 'mao_esquerda' | 'peito' | 'quadril'; size: number; hold: number; flip: boolean; back: number }> = {
   espada: { label: 'Espada', bone: 'mao_direita', size: 0.75, hold: 0.1, flip: true, back: 0 },
   martelo: { label: 'Martelo, maça ou machado', bone: 'mao_direita', size: 0.65, hold: 0.33, flip: false, back: 0 },
   lanca: { label: 'Lança', bone: 'mao_direita', size: 1.3, hold: 0.4, flip: false, back: 0 },
@@ -82,6 +82,7 @@ export const NPC_GEAR: Record<NpcGearKind, { label: string; bone: 'mao_direita' 
   arco: { label: 'Arco', bone: 'mao_esquerda', size: 0.8, hold: 0.5, flip: false, back: 0 },
   escudo: { label: 'Escudo', bone: 'mao_esquerda', size: 0.5, hold: 0.5, flip: false, back: 0 },
   mochila: { label: 'Mochila ou aljava', bone: 'peito', size: 0.36, hold: 0.5, flip: false, back: 0.16 },
+  cauda: { label: 'Cauda (uma só; as outras o jogo cria)', bone: 'quadril', size: 0.62, hold: 0, flip: false, back: 0.07 },
 };
 export interface NpcGear { kind: NpcGearKind; url: string; path?: string; size: number; hold: number; flip: boolean; /** graus: inclina a ponta para fora (+) ou para o corpo (-) */ tilt?: number }
 

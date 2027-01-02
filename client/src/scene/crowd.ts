@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { CROWD_FPS, crowdFrame, type ClipRows } from './crowdMath';
 import { releaseClone } from './fitTextures';
+import { FoxTails } from './foxTails';
 import { loadWalkerBody, type WalkerFiles } from './walkerBody';
 
 /** Triângulos de cada corpo na multidão. */
@@ -24,9 +25,11 @@ export interface CrowdMember {
   /** tempo na animação (s); quem usa avança */
   t: number;
   show: boolean;
+  /** quantas caudas mostrar (só quem leva `cauda`) */
+  tails?: number;
 }
 
-interface Bake { parts: { geometry: THREE.BufferGeometry; material: THREE.Material }[]; clips: Map<string, ClipRows>; pose: THREE.DataTexture; walk: number }
+interface Bake { parts: { geometry: THREE.BufferGeometry; material: THREE.Material }[]; clips: Map<string, ClipRows>; pose: THREE.DataTexture; walk: number; /** onde as caudas prendem, amostra por amostra */ tail: { url: string; size: number; at: Float32Array } | null }
 const bakes = new Map<string, Promise<Bake>>();
 const keyOf = (f: WalkerFiles) => f.url.split('?')[0] + '|' + f.anims.map((a) => a.url.split('?')[0]).join() + '|' + JSON.stringify(f.gear ?? []);
 const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -87,7 +90,7 @@ async function bake(files: WalkerFiles, kinds: readonly string[]): Promise<Bake>
   const body = await loadWalkerBody(files, kinds), root = body.model;
   try {
     const meshes: THREE.Mesh[] = [];
-    root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry?.attributes.position) meshes.push(m); });
+    root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh && m.geometry?.attributes.position) meshes.push(m); });
     const size = (m: THREE.Mesh) => (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3, all = meshes.reduce((s, m) => s + size(m), 0);
     const bases: number[] = []; let bones = 0;
     for (const m of meshes) { bases.push(bones); bones += (m as THREE.SkinnedMesh).isSkinnedMesh ? (m as THREE.SkinnedMesh).skeleton.bones.length : 1; }
@@ -100,6 +103,7 @@ async function bake(files: WalkerFiles, kinds: readonly string[]): Promise<Bake>
     }
     if (!rows.length) { clips.set('idle', { start: 0, frames: 1, seconds: 1 }); rows.push([null, 0]); }
     const W = bones * 3, data = new Float32Array(W * rows.length * 4), M = new THREE.Matrix4(), B = new THREE.Matrix4();
+    const tuft = root.getObjectByName('caudas') as FoxTails | undefined, at = tuft ? new Float32Array(rows.length * 16) : null;
     let last: THREE.AnimationAction | null = null, t0 = performance.now();
     for (let r = 0; r < rows.length; r++) {
       const [a, t] = rows[r];
@@ -108,6 +112,7 @@ async function bake(files: WalkerFiles, kinds: readonly string[]): Promise<Bake>
         a.paused = false; a.time = t; body.mixer.update(0);
       }
       root.updateMatrixWorld(true);
+      if (tuft) tuft.matrixWorld.toArray(at!, r * 16);
       meshes.forEach((m, k) => {
         const sk = m as THREE.SkinnedMesh, n = sk.isSkinnedMesh ? sk.skeleton.bones.length : 1;
         for (let b = 0; b < n; b++) {
@@ -127,7 +132,7 @@ async function bake(files: WalkerFiles, kinds: readonly string[]): Promise<Bake>
       parts.push({ geometry: await lowMesh(meshes[i], bases[i], size(meshes[i]) / all), material: crowdMaterial((Array.isArray(mat) ? mat[0] : mat) as THREE.MeshStandardMaterial, pose) });
       await breathe();
     }
-    return { parts, clips, pose, walk: body.walk };
+    return { parts, clips, pose, walk: body.walk, tail: tuft ? { url: tuft.url, size: tuft.size, at: at! } : null };
   } finally { body.mixer.stopAllAction(); releaseClone(root); }
 }
 
@@ -172,15 +177,24 @@ class Troop {
     if (!list.length) return;
     for (const a of [this.meshes[0].instanceMatrix, this.frame]) { a.clearUpdateRanges(); a.addUpdateRange(0, list.length * a.itemSize); a.needsUpdate = true; }
   }
+  /** Onde as caudas deste membro prendem agora; null se ele não tem. */
+  tail(m: CrowdMember, out: THREE.Matrix4) {
+    const b = this.ready, t = b?.tail; if (!b || !t) return null;
+    const c = b.clips.get(m.clip) ?? b.clips.get('idle') ?? b.clips.values().next().value!, f = crowdFrame(c, m.t), e = HIP.elements;
+    for (let i = 0; i < 16; i++) e[i] = t.at[f[0] * 16 + i] * (1 - f[2]) + t.at[f[1] * 16 + i] * f[2];
+    out.compose(POS.set(m.x, m.y, m.z), ROT.setFromAxisAngle(UP, m.yaw), SCL.setScalar(m.size)).multiply(HIP);
+    return t;
+  }
   clear() { for (const m of this.meshes) { this.group.remove(m); m.geometry.dispose(); m.dispose(); } this.meshes = []; this.cap = 0; }
 }
-const MAT = new THREE.Matrix4(), POS = new THREE.Vector3(), ROT = new THREE.Quaternion(), SCL = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), BALL = new THREE.Sphere();
+const HIP = new THREE.Matrix4(), MAT = new THREE.Matrix4(), POS = new THREE.Vector3(), ROT = new THREE.Quaternion(), SCL = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), BALL = new THREE.Sphere();
 
 /** Todas as tropas de uma cena. `update` a cada quadro, com quem existe; fora da tela não vai para a placa. */
 export class Crowd {
   readonly group = new THREE.Group();
   private troops = new Map<string, { troop: Troop; list: CrowdMember[] }>();
   private blob: THREE.InstancedMesh | null = null;
+  private tails = new Map<CrowdMember, FoxTails>();
   constructor(private kinds: readonly string[]) {}
   private of(files: WalkerFiles) {
     const k = keyOf(files);
@@ -206,6 +220,13 @@ export class Crowd {
     }
     for (const t of this.troops.values()) t.troop.draw(t.list);
     this.shade(seen);
+    for (const t of this.tails.values()) t.visible = false;
+    for (const m of seen) {
+      let t = this.tails.get(m); const on = this.of(m.files).troop.tail(m, MAT);
+      if (!on) continue;
+      if (!t) { t = new FoxTails(on.url, on.size); t.matrixAutoUpdate = false; this.tails.set(m, t); this.group.add(t); }
+      t.visible = true; t.count = m.tails ?? 1; t.matrix.copy(MAT); t.matrixWorldNeedsUpdate = true;
+    }
   }
   /** a mancha no chão de todos, num desenho só */
   private shade(list: CrowdMember[]) {
@@ -223,6 +244,7 @@ export class Crowd {
   dispose() {
     for (const t of this.troops.values()) t.troop.clear();
     if (this.blob) { this.blob.geometry.dispose(); (this.blob.material as THREE.Material).dispose(); this.blob.dispose(); }
-    this.troops.clear(); this.group.clear();
+    for (const t of this.tails.values()) t.dispose();
+    this.tails.clear(); this.troops.clear(); this.group.clear();
   }
 }
