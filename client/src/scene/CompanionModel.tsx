@@ -560,7 +560,7 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
     const d = tmpTo.length();
     if (d > 0.08) {
       tmpTo.normalize();
-      const step = Math.min(d, (guard ? walkSpeed * combat.d.guard.move : s.running ? runSpeed : walkSpeed) * dt);
+      const step = Math.min(d, (guard ? walkSpeed * combat.d.guard.move : s.running ? runSpeed : walkSpeed) * Math.min(dt, 0.1)); // num engasgo, um passo de metros atravessaria a parede
       const before = { x: r.position.x, z: r.position.z }, next = { x: r.position.x + tmpTo.x * step, z: r.position.z + tmpTo.z * step };
       // colisão: desliza em volta de pedras, troncos e da fogueira; se ficar travado contra algo, desiste do destino
       // prédios: paredes e degraus altos medidos na malha (o nível é o piso em que ele está agora)
