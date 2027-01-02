@@ -397,6 +397,7 @@ Os efeitos deixaram de ser pontos com textura e passaram a usar um motor própri
 
 ### Tela que se adapta (2026-12-31)
 
+  Pular e defender que a pessoa não moveu desviam das habilidades arrastadas para cima deles (`hudPos`, `ui/hudLayout.ts`).
 - **Celular deitado, três modos** (regra pura e testada em `ui/hudMode.ts`; quem observa o jogo é o `HudModeWatcher`, em
   `ui/AdaptiveHud.tsx`, a cada 200 ms): **passeio** (retrato com a vida, ☰, conversa, mapa, pular e o botão grande),
   **coleta** (perto de um recurso o botão grande vira "Coletar" e abre as formas de coletar; não coleta direto) e **luta**
