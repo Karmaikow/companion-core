@@ -56,7 +56,8 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
   pé no chão, espada e martelo com a ponta para a frente e para fora. Antes o item girava com o punho (o arco deitava e o cajado
   entrava no peito). No golpe, espada, martelo e machado seguem o punho. Vira mais uma faixa de cada animação, calculada uma vez
   por modelo (~10 ms) e guardada; por quadro não custa nada a mais. A inclinação da aba (`tilt`) vale um terço nas armas da mão
-  direita fora do golpe.
+  direita fora do golpe. A mochila acompanha só 45% do giro do peito: o osso gira mais que as costas e ela subia no
+  ombro na corrida.
 - Falta: a arma ainda não muda o golpe no mundo (não há combate de NPC); na prévia da aba o Golpe já segue a arma.
 
 ## Doutrina × jogo

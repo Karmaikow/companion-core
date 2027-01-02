@@ -2,6 +2,7 @@
  * Como o NPC segura o que leva. Preso só na mão, o item gira com o punho: o arco deita, o escudo corta o corpo e a ponta do
  * cajado entra no peito na corrida. Aqui cada tipo tem uma posição de carregar em relação ao CORPO (com um pouco do balanço da
  * mão), gravada como mais uma faixa de cada animação: a tropa (crowd.ts) e a troca suave entre animações seguem iguais.
+ * A mochila acompanha o tronco só em parte, para não subir no ombro na corrida.
  * Golpe de espada, martelo e machado continua seguindo o punho.
  */
 import * as THREE from 'three';
@@ -12,6 +13,8 @@ export interface HeldGear { gear: NpcGear; /** osso da mão */ bone: THREE.Objec
 const FPS = 15;
 /** quanto do balanço da mão passa para o item */
 const SWAY = 0.22;
+/** quanto do giro do peito passa para a mochila (o osso gira bem mais que as costas que a gente vê) */
+const PACK = 0.45;
 const FREE = /^(faint|jump)$/, MELEE = /^(attack|mine|chop|happy|cast|shoot)/, CAST = /^(attack|cast)/;
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -44,19 +47,19 @@ const cache = new Map<string, Posed>();
 
 /** As animações com a faixa de cada item. `model` na pose de ligação, `key` = corpo + itens (a conta é feita uma vez só). */
 export function poseGear(model: THREE.Object3D, chest: THREE.Object3D | null, held: readonly HeldGear[], clips: ReadonlyMap<string, THREE.AnimationClip>, key: string): Map<string, THREE.AnimationClip> {
-  const todo = held.filter((h) => h.gear.kind !== 'mochila' && h.gear.kind !== 'cauda');
+  const todo = held.filter((h) => h.gear.kind !== 'cauda');
   if (!todo.length) return new Map(clips);
   key += '|' + [...clips.keys()].join();
   let posed = cache.get(key);
   if (!posed) { posed = sample(model, chest, todo, clips); cache.set(key, posed); }
   const { tracks, lift } = posed;
-  todo.forEach((h, i) => { h.turn.children[0].position.y = lift[i]; });
+  todo.forEach((h, i) => { if (h.gear.kind !== 'mochila') h.turn.children[0].position.y = lift[i]; });
   return new Map([...clips].map(([k, c]) => { const o = c.clone(); o.tracks.push(...(tracks.get(k) ?? []).map((t) => t.clone())); return [k, o]; }));
 }
 
 function sample(model: THREE.Object3D, chest: THREE.Object3D | null, held: readonly HeldGear[], clips: ReadonlyMap<string, THREE.AnimationClip>): Posed {
   let root = model; while (root.parent) root = root.parent;
-  const out = new Map<string, THREE.KeyframeTrack[]>(), mixer = new THREE.AnimationMixer(model), c = v(0, 0, 0), low = held.map(() => Infinity);
+  const out = new Map<string, THREE.KeyframeTrack[]>(), mixer = new THREE.AnimationMixer(model), c = v(0, 0, 0), low = held.map(() => Infinity), rest = held.map((h) => h.turn.quaternion.clone());
   for (const [name, clip] of clips) {
     const n = Math.max(2, Math.ceil(clip.duration * FPS) + 1), times = Array.from({ length: n }, (_, i) => (i / (n - 1)) * clip.duration);
     const poses = held.map(() => [] as { socket: THREE.Quaternion; want: THREE.Quaternion | null }[]);
@@ -74,6 +77,11 @@ function sample(model: THREE.Object3D, chest: THREE.Object3D | null, held: reado
     const list: THREE.KeyframeTrack[] = [];
     held.forEach(({ gear, turn }, i) => {
       const p = poses[i];
+      if (gear.kind === 'mochila') {
+        if (!FREE.test(name)) list.push(new THREE.QuaternionKeyframeTrack(turn.name + '.quaternion', times, p.flatMap(({ socket }) =>
+          socket.clone().invert().multiply(new THREE.Quaternion().slerp(socket.clone().multiply(rest[i]), PACK)).toArray())));
+        return;
+      }
       if (p.some((x) => !x.want)) return;
       // média da mão no clipe: o que sobra dela é o balanço
       const mid = p[0].socket.clone();

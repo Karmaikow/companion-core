@@ -54,7 +54,10 @@ export async function attachNpcGear(body: THREE.Object3D, gear: readonly NpcGear
     turn.name = 'item_' + rule.bone; turn.rotation.z = (g.kind === 'escudo' && open ? Math.PI * 0.42 : 0) - THREE.MathUtils.degToRad(g.tilt ?? 0);
     turn.position.z = -rule.back;
     obj.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
-    turn.add(stand); socket.add(turn); bone.add(socket); held.push({ gear: g, bone, turn });
+    turn.add(stand); socket.add(turn); bone.add(socket);
+    // mochila: quem gira é o encaixe inteiro, em volta do peito, para ela não sair das costas
+    if (g.kind === 'mochila') { turn.name = ''; socket.name = 'item_' + rule.bone; }
+    held.push({ gear: g, bone, turn: g.kind === 'mochila' ? socket : turn });
   });
   return { held, chest: bones.peito };
 }

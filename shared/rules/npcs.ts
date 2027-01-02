@@ -81,7 +81,7 @@ export const NPC_GEAR: Record<NpcGearKind, { label: string; bone: 'mao_direita' 
   cajado: { label: 'Cajado', bone: 'mao_direita', size: 1.05, hold: 0.45, flip: false, back: 0 },
   arco: { label: 'Arco', bone: 'mao_esquerda', size: 0.8, hold: 0.5, flip: false, back: 0 },
   escudo: { label: 'Escudo', bone: 'mao_esquerda', size: 0.5, hold: 0.5, flip: false, back: 0 },
-  mochila: { label: 'Mochila ou aljava', bone: 'peito', size: 0.36, hold: 0.5, flip: false, back: 0.16 },
+  mochila: { label: 'Mochila ou aljava', bone: 'peito', size: 0.36, hold: 0.5, flip: false, back: 0.12 },
   cauda: { label: 'Cauda (uma só; as outras o jogo cria)', bone: 'quadril', size: 0.62, hold: 0, flip: false, back: 0.07 },
 };
 export interface NpcGear { kind: NpcGearKind; url: string; path?: string; size: number; hold: number; flip: boolean; /** graus: inclina a ponta para fora (+) ou para o corpo (-) */ tilt?: number }
