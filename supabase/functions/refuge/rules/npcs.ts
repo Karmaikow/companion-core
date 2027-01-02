@@ -135,11 +135,11 @@ export type Division = 'guarda' | 'infantaria' | 'patrulha' | 'artilharia' | 'gu
 export const DIVISIONS: Record<Division, { label: string; ring: DefenseRing; duty: BattleDuty; about: string }> = {
   guarda: { label: 'Guarda de Áster', ring: 'cidade', duty: 'segurar', about: 'Segurança da cidade, dos portões e das muralhas.' },
   infantaria: { label: 'Infantaria Pesada', ring: 'trincheiras', duty: 'proteger', about: 'Sustenta a linha onde a pressão é maior.' },
-  patrulha: { label: 'Patrulheiros', ring: 'campos', duty: 'reconhecer', about: 'Vigiam os anéis e dão o alerta.' },
+  patrulha: { label: 'Patrulheiros', ring: 'labirinto', duty: 'reconhecer', about: 'Vigiam os anéis e dão o alerta.' },
   artilharia: { label: 'Artilharia', ring: 'trincheiras', duty: 'bombardear', about: 'Apoio de longo alcance nas plataformas.' },
   guardioes: { label: 'Guardiões Arcanos', ring: 'labirinto', duty: 'barreira', about: 'Cuidam de cristais, barreiras e runas.' },
   engenharia: { label: 'Engenharia', ring: 'trincheiras', duty: 'reparar', about: 'Constrói e conserta as defesas.' },
-  cavalaria: { label: 'Cavalaria', ring: 'labirinto', duty: 'reforcar', about: 'Resposta rápida ao setor sob pressão.' },
+  cavalaria: { label: 'Cavalaria', ring: 'campos', duty: 'reforcar', about: 'Resposta rápida ao setor sob pressão.' },
   'cavalaria-pesada': { label: 'Cavalaria Pesada', ring: 'trincheiras', duty: 'romper', about: 'Força de choque nas horas críticas.' },
   comando: { label: 'Alto Comando', ring: 'cidade', duty: 'proteger', about: 'Marechal, comandantes e líderes das instituições.' },
 };

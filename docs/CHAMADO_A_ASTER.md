@@ -64,11 +64,11 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
 |---|---|---|
 | Guarda | Cidade e portões | segura o portão e chama os monstros para si |
 | Infantaria Pesada | Trincheiras | fica na frente dos feridos |
-| Patrulheiros | Campos | avisam da horda antes, atiram e recuam |
+| Patrulheiros (arqueiros) | Labirinto | avisam da horda antes, atiram e recuam |
 | Artilharia | Trincheiras | dano em área de longe, indefesa de perto |
 | Guardiões Arcanos | Labirinto | barreira: o portão ou o cristal leva menos dano |
 | Engenharia | Trincheiras | devolve vida a portões e torres, não ataca |
-| Cavalaria | Labirinto | corre para o portão mais fraco |
+| Cavalaria | Campos, na frente | corre para o portão mais fraco |
 | Cavalaria Pesada | Trincheiras | investida que derruba, demora a repetir |
 
 ### Vida e comportamento (`shared/rules/npcBattle.ts`, proposta de 2027-01-01)
@@ -85,6 +85,13 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
 - Falta para a guerra de verdade: os quatro portões no mapa dos arredores, os jogadores na luta, a vida compartilhada no
   servidor e as habilidades da Forja (`skills`), que a batalha ainda não usa.
 
+### Formação (pedido de Didi, 2027-01-02)
+De fora para dentro: **cavalaria** (8,6 m do portão), **infantaria** (6,8), **guarda** (5,2), **arqueiros** (3,4) e **magos** (1,7).
+Engenheiros ficam espalhados, junto das máquinas, e vão ao portão para consertar. Engenheiro e mago recuam para trás da muralha
+quando um monstro chega a 4,2 m; arqueiro cede terreno e segue atirando de dentro. O arco alcança 15 m (eram 11), porque agora atira
+de trás. Medido (tropa de 15, 3 hordas, 5 lutas): vence todas com 15 monstros na primeira horda e perde com 20; com máquinas vence
+20; com o Alto Comando vence 40 e perde com 50.
+
 ### Alto Comando (GDD "As Cinco Lendas" v0.2)
 Fichas prontas em `docs/npcs/alto-comando.json` (conferidas por teste); entram no banco pelo Administrador. Lore, falas e
 segredos são proposta do GDD. **A origem do Aurelion não se resolve:** nem a resposta secreta dele confirma nada.
@@ -98,7 +105,7 @@ segredos são proposta do GDD. **A origem do Aurelion não se resolve:** nem a r
 | Shiori, kitsune | Oeste | atira de longe | Vento do Horizonte, 8 m: golpes 20% mais rápidos |
 
 - Só Comandante e Marechal têm aura (`military.aura`). Desenho em `client/src/scene/CommandAura.tsx`, sem luz de verdade.
-- No Alto Comando o alcance vem da arma: arco 12 m, magia 10 m, corpo a corpo 2 m.
+- No Alto Comando o alcance vem da arma: arco 15 m, magia 10 m, corpo a corpo 2 m.
 - Nível 11 para os comandantes e 14 para o Marechal. Medido (tropa de 15, 3 hordas, 5 lutas): com os cinco, vence todas com 40
   monstros na primeira horda e perde todas com 60; sem eles, já perdia com 20. Com nível 20 nada chegava ao portão.
 - Encaixes: Aurelion espada 0,62 (segura 0,12, inclina 25) e escudo 0,6; Brakkor martelo 0,72 (0,45); Tavius chave 0,6 (0,25).
