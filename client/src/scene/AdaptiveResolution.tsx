@@ -16,6 +16,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { usePerfMeter } from './perfMeter';
 
 const LOW_FPS = 42, VERY_LOW_FPS = 28;
 /**
@@ -72,22 +73,13 @@ export function nextResolution(c: Control, fps: number, secs: number, { max, min
   if (++c.good >= 4 && c.dpr < top - 0.01) { c.dpr = Math.min(top, c.dpr + 0.1); c.good = 0; }
 }
 
-/** `?medir` na URL: mostra na tela quadros, resolução e qualidade (para conferir num celular). */
-const METER = typeof location !== 'undefined' && new URLSearchParams(location.search).has('medir');
-
 export function AdaptiveResolution({ high }: { high: boolean }) {
   const setDpr = useThree((s) => s.setDpr);
   const size = useThree((s) => s.size);
   const lim = typeof window === 'undefined' ? resolutionLimits(high, 1, false) : resolutionLimits(high, window.devicePixelRatio, TOUCH, size.width || window.innerWidth, size.height || window.innerHeight);
   const { max } = lim;
-  const st = useRef({ c: newControl(max), acc: 0, n: 0, warm: 3 });
-  useEffect(() => { st.current = { c: newControl(max), acc: 0, n: 0, warm: 3 }; }, [max]);
-  const meter = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!METER) return;
-    const el = document.createElement('div'); el.className = 'res-meter'; document.body.append(el); meter.current = el;
-    return () => { el.remove(); meter.current = null; };
-  }, []);
+  const st = useRef({ c: newControl(max), acc: 0, n: 0, warm: 3, worst: 0 });
+  useEffect(() => { st.current = { c: newControl(max), acc: 0, n: 0, warm: 3, worst: 0 }; }, [max]);
   // `?dpr=1.25` na URL fixa a resolução (para comparar nitidez e custo sem o ajuste automático no meio)
   const fixed = typeof location === 'undefined' ? NaN : Number(new URLSearchParams(location.search).get('dpr') || NaN);
   useFrame((state, dt) => {
@@ -101,11 +93,12 @@ export function AdaptiveResolution({ high }: { high: boolean }) {
     // propósito: a 2–3 quadros por segundo cada quadro leva ~0,4 s, e é justamente aí que mais precisa baixar.
     if (document.hidden || dt > 2) { s.acc = 0; s.n = 0; return; }
     if (s.warm > 0) { s.warm -= dt; return; }
-    s.acc += dt; s.n++;
+    s.acc += dt; s.n++; s.worst = Math.max(s.worst, dt);
     if (s.acc < 0.75) return;
     const fps = s.n / s.acc, secs = s.acc;
     s.acc = 0; s.n = 0;
-    if (meter.current) meter.current.textContent = `${Math.round(fps)} quadros · ${want.toFixed(2)} (${lim.min.toFixed(2)}–${max.toFixed(2)}) de ${window.devicePixelRatio.toFixed(2)} · ${state.gl.domElement.width}×${state.gl.domElement.height} · ${high ? 'alta' : 'leve'} · ${navigator.hardwareConcurrency ?? '?'} núcleos`;
+    if (usePerfMeter.getState().on) usePerfMeter.setState({ sample: { fps, worst: s.worst * 1000, dpr: want, min: lim.min, max, w: state.gl.domElement.width, h: state.gl.domElement.height, high } });
+    s.worst = 0;
     if (!(pin > 0)) nextResolution(s.c, fps, secs, lim);
   });
   return null;

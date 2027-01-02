@@ -30,5 +30,7 @@ Na cidade a 1,75, SMAA médio no toque custa 5,2 ms contra 6,9 ms do ULTRA (o co
   antes e fica 45 s sem tentar.
 
 ## Conferir num aparelho
-- `?medir` mostra quadros, resolução, qualidade e núcleos. `?dpr=1.5` fixa a resolução. `?q=low` / `?q=high` força a qualidade.
+- **Monitor de FPS**: modo GOD → Poderes (fica ligado neste aparelho), ou `?medir` no endereço sem ser Administrador. Mostra FPS,
+  o quadro mais lento, a resolução e a qualidade (`scene/perfMeter.ts`, `ui/FpsMeter.tsx`).
+- `?dpr=1.5` fixa a resolução. `?q=low` / `?q=high` força a qualidade.
 - Só em desenvolvimento: `?toque` finge um aparelho de toque.
