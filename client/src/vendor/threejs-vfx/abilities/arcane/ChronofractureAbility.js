@@ -25,7 +25,7 @@ import { frame, sharedUniforms } from '../../core/FrameUniforms.js';
 import { settings } from '../../config/settings.js';
 import { getColor } from '../../utils/color.js';
 import { saturate, clamp, lerp, hash11 } from '../../utils/math.js';
-import { noiseGLSL } from '../../shaders/lib/noise.glsl.js';
+import { sharedNoiseGLSL as noiseGLSL } from '../../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../../shaders/lib/common.glsl.js';
 
 /**

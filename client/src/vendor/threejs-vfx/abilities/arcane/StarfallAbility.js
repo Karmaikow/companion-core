@@ -12,7 +12,7 @@ import { GroundField, GroundMode, groundFieldParams } from '../../vfx/GroundFiel
 import { ParticleShape } from '../../particles/ParticleSystem.js';
 import { RateEmitter } from '../../particles/ParticleEngine.js';
 import { BurstMode } from '../../effects/BurstSphere.js';
-import { noiseGLSL } from '../../shaders/lib/noise.glsl.js';
+import { sharedNoiseGLSL as noiseGLSL } from '../../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../../shaders/lib/common.glsl.js';
 import { frame, sharedUniforms } from '../../core/FrameUniforms.js';
 import { LAYER } from '../../core/Layers.js';

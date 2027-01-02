@@ -1,4 +1,5 @@
 import { Vector2, Vector3, Vector4 } from 'three';
+import { noiseUniform } from './fastNoise.js';
 
 /* ---------------------------------------------------------------- */
 /* Time regions — the shared clock-bending field                     */
@@ -103,6 +104,7 @@ export function sharedUniforms(extra = {}) {
     uTimeRegionCount: frame.uTimeRegionCount,
     uTimeRegion: frame.uTimeRegion,
     uTimeRegionWarp: frame.uTimeRegionWarp,
+    uNoise3: noiseUniform,
     ...extra
   };
 }

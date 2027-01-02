@@ -10,3 +10,4 @@ Expanded catalogue: majidmanzarpour.
 
 Includes the 100 active effects (including the six original abilities). Archived legacy experiments, demonstration characters, HDRI and textures are not included.
 Integration adaptations are in client/src/scene/vfx/catalogueRuntime.js.
+Companion Core: baked noise for touch devices in core/fastNoise.js, read by materials built with sharedUniforms().

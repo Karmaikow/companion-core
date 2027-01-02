@@ -15,7 +15,7 @@ import {
   Vector3
 } from 'three';
 import { Swarm, swarmParams } from './Swarm.js';
-import { noiseGLSL } from '../shaders/lib/noise.glsl.js';
+import { sharedNoiseGLSL as noiseGLSL } from '../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../shaders/lib/common.glsl.js';
 import { sharedUniforms } from '../core/FrameUniforms.js';
 import { LAYER } from '../core/Layers.js';
