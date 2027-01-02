@@ -124,7 +124,7 @@ export function GrassBlades({ world, count, palette, spots: given, capacity }: {
   const cap = Math.max(1, capacity && capacity >= spots.length ? capacity : given ? spots.length : count);
   const { geo, mat, tex } = useMemo(() => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const g = cv.getContext('2d')!, r = mulberry32(3);
+    const g = cv.getContext('2d', { willReadFrequently: true })!, r = mulberry32(3);
     for (let i = 0; i < 11; i++) {
       const bx = 64 + (r() - 0.5) * 34, tip = (r() - 0.5) * 70, len = 128 * (0.55 + r() * 0.42), bw = 5 + r() * 5;
       const gr = g.createLinearGradient(0, 128, 0, 128 - len);

@@ -43,7 +43,7 @@ function faceTexture(face: SlimeFace, ink: string): THREE.CanvasTexture {
   const hit = faceCache.get(key);
   if (hit) return hit;
   const W = 444, Hh = 300, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
-  const g = cv.getContext('2d')!;
+  const g = cv.getContext('2d', { willReadFrequently: true })!;
   g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 17;
   const L = 150, R = 294, Y = 150; // centro dos olhos
   const line = (pts: number[][]) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) g.lineTo(q[0], q[1]); g.stroke(); };

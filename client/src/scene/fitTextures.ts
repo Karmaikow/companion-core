@@ -48,7 +48,9 @@ function shrink(t: THREE.Texture, max: number) {
     const k = max / Math.max(width, height);
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(width * k)); canvas.height = Math.max(1, Math.round(height * k));
-    const ctx = canvas.getContext('2d');
+    // na memória comum (willReadFrequently), não na placa: no Android, minimizar o navegador apaga o que está na placa, e
+    // esta cópia é a única que sobra (o original foi liberado) — os modelos voltavam pretos
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
     ctx.drawImage(from, 0, 0, canvas.width, canvas.height);
     s = { max, source: new THREE.Source(canvas) };

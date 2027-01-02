@@ -1,13 +1,18 @@
 /**
  * Proteção do 3D: se o navegador perde o WebGL (a placa de vídeo do celular travou) ou se recusa a criá-lo (o Chrome
  * bloqueia o 3D do site depois de travar), o jogo não fica em branco: o resto da tela continua e aparece um aviso com
- * "Tentar de novo". Depois de uma queda, o 3D volta em qualidade leve até fechar a aba.
+ * "Tentar de novo". Depois de uma queda, o 3D volta em qualidade leve até fechar a aba (minimizar o navegador não conta
+ * como queda: o celular tira a placa de quem está em segundo plano).
  */
 import { Component, useEffect, useState, type ReactNode } from 'react';
 
 const LOST_KEY = 'cc-gl-lost';
 /** O 3D caiu nesta aba? (aí a qualidade fica leve) */
 export const glLostBefore = () => { try { return sessionStorage.getItem(LOST_KEY) === '1'; } catch { return false; } };
+/** fora da tela, ou de volta há pouco: aí quem tirou a placa foi o celular (app minimizado), não um travamento */
+let backAt = -1e9;
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { backAt = performance.now(); });
+export const wasAway = (hidden: boolean, now: number, back: number) => hidden || now - back < 5000;
 const markLost = () => { try { sessionStorage.setItem(LOST_KEY, '1'); } catch { /* ok */ } };
 
 class Catch extends Component<{ onFail: (e: unknown) => void; children: ReactNode }, { failed: boolean }> {
@@ -34,7 +39,7 @@ export function SafeStage({ children }: { children: ReactNode }) {
   const [lost, setLost] = useState(false);
   useEffect(() => {
     let t = 0;
-    const onLost = () => { markLost(); window.clearTimeout(t); t = window.setTimeout(() => setLost(true), 1500); };
+    const onLost = () => { if (!wasAway(document.hidden, performance.now(), backAt)) markLost(); window.clearTimeout(t); t = window.setTimeout(() => setLost(true), 1500); };
     const onBack = () => { window.clearTimeout(t); setLost(false); };
     window.addEventListener('webglcontextlost', onLost, true);
     window.addEventListener('webglcontextrestored', onBack, true);
