@@ -51,6 +51,12 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
   por quadro armados e 15 ms sem arma (cidade vazia: 12).
 - Encaixes conferidos: Guarda espada 0,72 e escudo 0,5; Arqueiro arco 0,8; Engenheiro
   machado 0,62 (segura 0,33) e mochila 0,36; Cavaleiro Pesado marreta 0,7 (segura 0,55, senão tapa o rosto).
+- **Posição de carregar** (`scene/gearPose.ts`): parado, andando e correndo, cada tipo tem uma posição em relação ao corpo, com um
+  pouco do balanço da mão: arco de pé com a flecha para a frente, escudo de pé virado para fora, cajado quase na vertical com o
+  pé no chão, espada e martelo com a ponta para a frente e para fora. Antes o item girava com o punho (o arco deitava e o cajado
+  entrava no peito). No golpe, espada, martelo e machado seguem o punho. Vira mais uma faixa de cada animação, calculada uma vez
+  por modelo (~10 ms) e guardada; por quadro não custa nada a mais. A inclinação da aba (`tilt`) vale um terço nas armas da mão
+  direita fora do golpe.
 - Falta: a arma ainda não muda o golpe no mundo (não há combate de NPC); na prévia da aba o Golpe já segue a arma.
 
 ## Doutrina × jogo
@@ -110,7 +116,13 @@ segredos são proposta do GDD. **A origem do Aurelion não se resolve:** nem a r
   monstros na primeira horda e perde todas com 60; sem eles, já perdia com 20. Com nível 20 nada chegava ao portão.
 - Encaixes: Aurelion espada 0,62 (segura 0,12, inclina 25) e escudo 0,6; Brakkor martelo 0,72 (0,45); Tavius chave 0,6 (0,25).
 - O GDD dá um machado ao Brakkor, mas o modelo é um martelo: vale o modelo até decidir. O arquivo `Comandante_Leste` é a Shiori.
-- Falta: arco e caudas da Shiori (1 a 9, módulo separado), as habilidades e supremas de cada um e as missões pessoais.
+- **Caudas da Shiori** (`shared/rules/tails.ts`, `scene/foxTails.ts`): começa cada guerra com uma e ganha outras, até nove, enquanto
+  está de pé; a nona chega com 85% da guerra (na de 38 min, uma nova a cada ~4 min). Caída, para de ganhar. Cada cauda além da
+  primeira dá +4% de ataque (proposta). O arquivo tem UMA cauda (item `cauda` da ficha, preso no quadril); o jogo cria as outras num
+  leque, num desenho só, e o balanço é feito na placa. No campo de treino o ritmo segue a duração da luta. Na cidade aparece uma.
+  Falta ligar à guerra de verdade, quando o servidor mandar o estado dela (`tailsAt` já recebe o tempo).
+- Arco da Raposa Ilusória e cauda: `client/public/assets/npcs/shiori-*.glb` (Tripo; 290 e 90 KB). A corda do arco é desenhada à parte.
+- Falta: as habilidades e supremas de cada um e as missões pessoais.
 
 ### Máquinas
 Torretas rúnicas montadas pelos engenheiros: ver `ENGENHARIA_DE_ASTER.md`.

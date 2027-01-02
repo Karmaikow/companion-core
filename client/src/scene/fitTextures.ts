@@ -104,6 +104,7 @@ export function releaseClone(root: THREE.Object3D, materials = false) {
   root.traverse((o) => {
     const sk = (o as THREE.SkinnedMesh).isSkinnedMesh ? (o as THREE.SkinnedMesh).skeleton : null;
     if (sk) skeletons.add(sk);
+    if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
     if (materials) {
       const m = (o as THREE.Mesh).material;
       if (m) for (const x of Array.isArray(m) ? m : [m]) x.dispose();

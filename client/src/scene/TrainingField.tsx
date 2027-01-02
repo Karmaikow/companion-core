@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { COMMAND_AURAS, stepBattle, type Battle, type CreatureDef, type DefenseWeapon, type Fighter, type MachinePurpose, type NpcDef, type WarMonster } from '@rules';
+import { COMMAND_AURAS, stepBattle, TAIL_STAGES, type Battle, type CreatureDef, type DefenseWeapon, type Fighter, type MachinePurpose, type NpcDef, type WarMonster } from '@rules';
 import { CommandAuraFx } from './CommandAura';
 import { Crowd, type CrowdMember } from './crowd';
 import { buildMachine, type MachineBody } from './machineBody';
@@ -85,6 +85,7 @@ function Fight({ battle, cast, speed, onTick }: { battle: Battle; cast: Training
       for (const e of battle.events) {
         if (e.kind === 'golpe' && e.far) { const a = at(e.from), b = at(e.to); if (a && b && flying.current.length < 60) flying.current.push({ x0: a.x, z0: a.z, x1: b.x, z1: b.z, at: clock.current, y: a.machine ? 1.15 : 0.9, big: a.machine?.purpose === 'impacto' ? 2.2 : 1, color: a.side === 'horda' ? '#ff7a5c' : a.machine ? SHOT[a.machine.purpose] : a.mil?.aura ? COMMAND_AURAS[a.mil.aura].color : '#bfe6ff' }); }
         if (e.kind === 'queda') fallen.current.set(e.id, clock.current);
+        if (e.kind === 'cauda') setCries((l) => [...l.filter((c) => c.until > clock.current && c.id !== e.id).slice(-2), { id: e.id, text: `${TAIL_STAGES[e.tails - 1]}: ${e.tails} caudas`, until: clock.current + 3 }]);
         if (e.kind === 'grito') setCries((l) => [...l.filter((c) => c.until > clock.current && c.id !== e.id).slice(-2), { id: e.id, text: e.text, until: clock.current + 2.6 }]);
       }
     }
@@ -116,7 +117,7 @@ function Fight({ battle, cast, speed, onTick }: { battle: Battle; cast: Training
       const { files, size } = look(f), since = fallen.current.has(f.id) ? clock.current - fallen.current.get(f.id)! : -1;
       let m = members.current.get(f.id);
       if (!m) { m = { files: files ?? { url: '', anims: [] }, x: f.x, y: 0, z: f.z, yaw: f.yaw, size, clip: 'idle', clip0: 'idle', t: Math.random() * 3, show: false, px: f.x, pz: f.z }; members.current.set(f.id, m); }
-      if (files) m.files = files; m.size = size;
+      if (files) m.files = files; m.size = size; m.tails = f.tails;
       m.x = m.px + (f.x - m.px) * k; m.z = m.pz + (f.z - m.pz) * k;
       m.yaw += Math.atan2(Math.sin(f.yaw - m.yaw), Math.cos(f.yaw - m.yaw)) * Math.min(1, dt * 10);
       const ready = !!files && crowd.ready(files), hit = f.mil ? HIT[f.mil.weapon] : 'attack', long = ready ? crowd.seconds(files!, hit) : 0.6, rate = Math.max(1, long / f.every), gone = battle.t + acc.current - f.struck;

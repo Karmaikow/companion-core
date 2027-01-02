@@ -234,7 +234,7 @@ function GearEditor({ gear, busy, upload, onChange }: { gear: NpcGear[]; busy: b
   const set = (i: number, p: Partial<NpcGear>) => onChange(gear.map((g, j) => (j === i ? { ...g, ...p } : g)));
   return (
     <fieldset><legend>O que ele leva</legend>
-      <small className="hint">Cada coisa num .GLB separado, de pé. Cabe uma na mão direita, uma na esquerda e uma nas costas.</small>
+      <small className="hint">Cada coisa num .GLB separado, de pé. Cabe uma na mão direita, uma na esquerda, uma nas costas e uma cauda.</small>
       {gear.map((g, i) => (
         <div key={g.kind} className="list-row">
           <b className="grow">{NPC_GEAR[g.kind].label}</b>

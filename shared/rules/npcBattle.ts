@@ -8,6 +8,7 @@
 import { mitigate } from './creatures.ts';
 import { MACHINE_MATERIALS, machineCost, machineMissing, machineSalvage, machineSeconds, machineStats, type Machine, type MachineMaterial, type MachineStock } from './machines.ts';
 import { COMMAND_AURAS, RANKS, type CommandAura, type Division, type NpcMilitary } from './npcs.ts';
+import { growsTails, tailPower, tailsAt } from './tails.ts';
 import { CRYSTAL_BASE_HP, warRng, type WarMonster } from './war.ts';
 
 export interface FighterStats { hp: number; atk: number; def: number; /** alcance (m) */ range: number; /** s entre golpes */ every: number; /** m/s */ speed: number }
@@ -62,14 +63,18 @@ export interface Fighter extends FighterStats {
   slow: number;
   /** máquina de engenharia e quanto dela já está montado (0 a 1) */
   machine?: Machine; built?: number;
+  /** caudas de Shiori e há quanto tempo está de pé nesta batalha (s) */
+  tails?: number; stood?: number;
   mil?: NpcMilitary; kind?: WarMonster;
 }
 export type BattleEvent =
   | { kind: 'golpe'; from: string; to: string; damage: number; far: boolean }
   | { kind: 'queda'; id: string } | { kind: 'investida'; id: string } | { kind: 'grito'; id: string; text: string }
-  | { kind: 'horda'; index: number } | { kind: 'portao' } | { kind: 'montada'; id: string };
+  | { kind: 'horda'; index: number } | { kind: 'portao' } | { kind: 'montada'; id: string } | { kind: 'cauda'; id: string; tails: number };
 /** O portão fica em (0, 0); +z é para fora, de onde a horda vem; a muralha é a linha z = 0. */
 export interface Battle {
+  /** quanto se espera que dure (s): dá o ritmo das caudas */
+  length: number;
   t: number; order: BattleOrder; fighters: Fighter[];
   gate: { hp: number; max: number }; crystal: { hp: number; max: number; z: number };
   /** materiais que os engenheiros têm para montar máquinas */
@@ -80,6 +85,8 @@ export interface Battle {
 }
 
 const LIGHT_HEAL = 0.006;
+/** s que a última horda costuma levar para cair */
+const LAST_WAVE = 45;
 /** monstro a esta distância faz o apoio recuar, e só volta quando ele está mais longe que a segunda (m) */
 const SAFE_R = 4.2, SAFE_BACK = 6.5;
 const GATE_HALF = 2.2, REST_Z = -6, TAUNT_R = 7, AGGRO_R = 6;
@@ -105,7 +112,7 @@ const LINE: Record<NpcMilitary['duty'], { z: number; gap: number }> = {
   reconhecer: { z: 3.4, gap: 2.4 }, barreira: { z: 1.7, gap: 2 }, reparar: { z: 3.8, gap: 6.5 }, bombardear: { z: -4, gap: 2.5 },
 };
 
-export function newBattle(opts: { seed: number; units: readonly { id: string; mil: NpcMilitary }[]; waves: Battle['waves']; gateHp: number; crystalHp?: number; stock?: MachineStock }): Battle {
+export function newBattle(opts: { seed: number; units: readonly { id: string; mil: NpcMilitary }[]; waves: Battle['waves']; gateHp: number; crystalHp?: number; stock?: MachineStock; length?: number }): Battle {
   const seats = new Map<string, number>(), total = new Map<string, number>();
   for (const u of opts.units) total.set(u.mil.duty, (total.get(u.mil.duty) ?? 0) + 1);
   const fighters = opts.units.map(({ id, mil }): Fighter => {
@@ -113,10 +120,10 @@ export function newBattle(opts: { seed: number; units: readonly { id: string; mi
     seats.set(mil.duty, i + 1);
     const home = { x: (i % per - (inRow - 1) / 2) * l.gap, z: l.z + row * 1.5 * Math.sign(l.z) };
     const s = npcStats(mil);
-    return { ...s, id, side: 'aster', max: s.hp, ...home, yaw: 0, mood: 'posto', moving: false, wait: 0, charge: 0, stun: 0, slow: 0, struck: -99, home, mil };
+    return { ...s, id, side: 'aster', max: s.hp, ...home, yaw: 0, mood: 'posto', moving: false, wait: 0, charge: 0, stun: 0, slow: 0, struck: -99, home, mil, ...(growsTails(mil) ? { tails: 1, stood: 0 } : {}) };
   });
   const crystal = opts.crystalHp ?? CRYSTAL_BASE_HP;
-  return { t: 0, order: 'defender', fighters, gate: { hp: opts.gateHp, max: opts.gateHp }, crystal: { hp: crystal, max: crystal, z: -16 }, stock: { 'pedra-de-ferro': 0, 'minerio-de-cobre': 0, 'cristal-safira': 0, ...opts.stock }, waves: [...opts.waves], next: 0, events: [], rnd: warRng(opts.seed), result: null };
+  return { length: opts.length ?? Math.max(0, ...opts.waves.map((w) => w.at)) + LAST_WAVE, t: 0, order: 'defender', fighters, gate: { hp: opts.gateHp, max: opts.gateHp }, crystal: { hp: crystal, max: crystal, z: -16 }, stock: { 'pedra-de-ferro': 0, 'minerio-de-cobre': 0, 'cristal-safira': 0, ...opts.stock }, waves: [...opts.waves], next: 0, events: [], rnd: warRng(opts.seed), result: null };
 }
 
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -144,6 +151,7 @@ export function stepBattle(b: Battle, dt: number): Battle {
   for (const f of b.fighters) {
     const ally = f.side === 'aster' && f.hp > 0, swift = ally ? (under(lead, f, 'horizonte') ? 1.2 : 1) * (f.machine && under(lead, f, 'engenho') ? 1.15 : 1) : 1;
     if (ally && !f.machine && under(lead, f, 'farol')) f.hp = Math.min(f.max, f.hp + f.max * LIGHT_HEAL * dt);
+    if (ally && f.tails) { f.stood! += dt; const n = tailsAt(f.stood!, b.length); if (n > f.tails) { f.tails = n; b.events.push({ kind: 'cauda', id: f.id, tails: n }); } }
     f.slow = Math.max(0, f.slow - dt);
     f.wait = Math.max(0, f.wait - dt * swift); f.charge = Math.max(0, f.charge - dt); f.stun = Math.max(0, f.stun - dt); f.moving = false;
     if (f.hp <= 0 || f.stun > 0) continue;
@@ -178,7 +186,7 @@ function walk(f: Fighter, to: { x: number; z: number }, dt: number, stop = 0.15,
 function hurt(b: Battle, from: Fighter, to: Fighter, mult = 1) {
   const lead = b.fighters.filter((f) => f.hp > 0 && f.mil?.aura);
   const power = from.side === 'aster' && under(lead, from, 'farol') ? 1.15 : 1, guard = to.side === 'aster' ? (under(lead, to, 'montanha') ? 0.85 : 1) * (under(lead, to, 'farol') ? 0.9 : 1) : 1;
-  const damage = Math.max(1, Math.round(mitigate(from.atk * mult * power, to.def) * guard * (0.9 + b.rnd() * 0.2)));
+  const damage = Math.max(1, Math.round(mitigate(from.atk * mult * power * tailPower(from.tails), to.def) * guard * (0.9 + b.rnd() * 0.2)));
   to.hp = Math.max(0, to.hp - damage);
   b.events.push({ kind: 'golpe', from: from.id, to: to.id, damage, far: from.range > 3 });
   if (to.hp <= 0) { to.mood = 'caido'; to.moving = false; b.events.push({ kind: 'queda', id: to.id }); }

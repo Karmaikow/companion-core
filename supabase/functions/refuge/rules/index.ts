@@ -49,6 +49,7 @@ export * from './war.ts';
 export * from './npcs.ts';
 export * from './npcLife.ts';
 export * from './npcBattle.ts';
+export * from './tails.ts';
 export * from './machines.ts';
 export * from './trade.ts';
 export * from './constellation.ts';

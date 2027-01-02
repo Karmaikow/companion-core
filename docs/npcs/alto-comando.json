@@ -696,7 +696,20 @@
    "stay": "area"
   },
   "size": 1.3,
-  "gear": [],
+  "gear": [
+   {
+    "kind": "arco",
+    "arquivo": "shiori-arco",
+    "size": 0.74,
+    "hold": 0.5,
+    "flip": false
+   },
+   {
+    "kind": "cauda",
+    "arquivo": "shiori-cauda",
+    "size": 0.62
+   }
+  ],
   "military": {
    "division": "comando",
    "level": 11,
