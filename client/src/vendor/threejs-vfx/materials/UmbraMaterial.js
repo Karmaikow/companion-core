@@ -1,5 +1,5 @@
 import { Color, NormalBlending, ShaderMaterial, Vector3 } from 'three';
-import { noiseGLSL } from '../shaders/lib/noise.glsl.js';
+import { sharedNoiseGLSL as noiseGLSL } from '../shaders/lib/noise.glsl.js';
 import { sharedUniforms } from '../core/FrameUniforms.js';
 
 /**

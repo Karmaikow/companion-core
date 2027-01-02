@@ -34,3 +34,24 @@ Na cidade a 1,75, SMAA médio no toque custa 5,2 ms contra 6,9 ms do ULTRA (o co
   o quadro mais lento, a resolução e a qualidade (`scene/perfMeter.ts`, `ui/FpsMeter.tsx`).
 - `?dpr=1.5` fixa a resolução. `?q=low` / `?q=high` força a qualidade.
 - Só em desenvolvimento: `?toque` finge um aparelho de toque.
+
+## Habilidades pesadas no toque (2027-01-02)
+Os efeitos do catálogo (`vendor/threejs-vfx`) calculam ruído simplex várias vezes por pixel. No toque, `snoise` lê um cubo
+pronto de 64³ (`core/fastNoise.js`: mesmo simplex, outros gradientes, repete a cada 12 unidades; 0,5 MB, ~50 ms para montar no
+computador). Só nos materiais que usam `sharedUniforms`; o computador segue com o cálculo. Medido na AMD integrada, 1480×828, ms
+de placa a mais que o efeito custa:
+
+| Efeito | Calculado | Pronto |
+|---|---|---|
+| Prisão de Bolhas | 7,1 a 15,9 | 2,6 a 4,4 |
+| `brinelock` | 1 a 2,9 | 0,6 a 1,1 |
+| `hourglass` | 7,4 | 0,9 |
+| `pistondrive` | 4,7 a 10,9 | 1,6 |
+| `rime` | 4,9 a 8,4 | 4,1 |
+
+`?ruido=cheio` volta ao cálculo no toque; `?ruido=pronto` liga no computador.
+
+## Voltar ao jogo depois de minimizar (2027-01-02)
+O Android pode limpar a placa com o navegador minimizado. Texturas em canvas guardadas na placa voltavam pretas: agora são
+criadas com `willReadFrequently` (memória comum). Perder a placa minimizado, ou até 5 s depois de voltar, não derruba mais a
+qualidade para leve (`wasAway`, `SafeStage.tsx`). Não foi possível repetir o preto no computador: conferir num celular.

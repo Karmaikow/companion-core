@@ -8,7 +8,7 @@ import {
   Vector3,
   Vector4
 } from 'three';
-import { noiseGLSL } from '../shaders/lib/noise.glsl.js';
+import { sharedNoiseGLSL as noiseGLSL } from '../shaders/lib/noise.glsl.js';
 import { acquireGroundQuad, releaseGroundQuad } from './quads.js';
 import { commonGLSL } from '../shaders/lib/common.glsl.js';
 import { sharedUniforms } from '../core/FrameUniforms.js';

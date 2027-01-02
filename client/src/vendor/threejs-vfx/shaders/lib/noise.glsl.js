@@ -7,6 +7,8 @@
  *
  * Contains: hashes, 3D simplex noise, fbm, ridged fbm, curl noise, voronoi.
  */
+import { FAST_NOISE, NOISE_PERIOD } from '../../core/fastNoise.js';
+
 export const noiseGLSL = /* glsl */ `
 #ifndef NOISE_LIB_INCLUDED
 #define NOISE_LIB_INCLUDED
@@ -183,3 +185,11 @@ mat2 rot2(float a) {
 
 #endif
 `;
+
+/**
+ * Companion Core: the same library with `snoise` read from a baked texture on touch devices (core/fastNoise.js). Only for
+ * materials built with `sharedUniforms()`, which carries `uNoise3`; everything else keeps `noiseGLSL`.
+ */
+const from = noiseGLSL.indexOf('float snoise(vec3 v) {'), to = noiseGLSL.indexOf('/** snoise remapped');
+export const sharedNoiseGLSL = !FAST_NOISE ? noiseGLSL
+  : noiseGLSL.slice(0, from) + `uniform highp sampler3D uNoise3;\nfloat snoise(vec3 v) { return texture(uNoise3, v * ${(1 / NOISE_PERIOD).toFixed(8)}).r; }\n\n` + noiseGLSL.slice(to);

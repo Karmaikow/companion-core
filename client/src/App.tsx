@@ -342,8 +342,8 @@ export function App() {
   }, [presenceKey, slotSig, animsSig]);
 
   useSocialLoop({ on: backend?.kind === 'online' && c?.stage === 'awakened', inWorld: place === 'world', me: c?.id ?? null });
-  // grupo: o líder explora sozinho quando o grupo está explorando ou caçando (os outros vão atrás dele)
-  const groupExplore = useSocial((s) => !!s.group && s.group.role === 'leader' && s.group.activity !== 'conversar');
+  // grupo: o líder explora sozinho só quando a própria pessoa mandou o grupo agir (painel Social ou chat)
+  const groupExplore = useSocial((s) => !!s.group?.mine && s.group.role === 'leader' && s.group.activity !== 'conversar');
   const socialBadge = useSocial((s) => (s.data ? s.data.friendRequests.length + s.data.partyInvites.length + s.data.trades.filter((t) => !t.mine && t.status === 'proposed').length : 0));
 
   useSkillSync();

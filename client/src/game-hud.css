@@ -862,6 +862,9 @@
 /* coletando: a barra vai para o alto e o meio, e as plaquinhas somem até acabar */
 .game-ui.touch-land .ecos-action { top: max(8px, env(safe-area-inset-top)); bottom: auto; width: min(290px, 44vw); }
 .game-ui.touch-land:has(.ecos-action) .res-tag { visibility: hidden; }
+/* o que foi coletado: ao lado do menu, longe do direcional, e o toque passa por ela */
+.ecos-hud > .ecos-recent { pointer-events: none; }
+.game-ui.touch-land .ecos-recent { left: calc(max(10px, env(safe-area-inset-left)) + 54px); top: calc(max(8px, env(safe-area-inset-top)) + 52px); bottom: auto; max-width: 44vw; }
 .game-ui .mobile-menu .tm-icon { width: 20px; height: 20px; }
 
 /* alvo: nome e vida no alto, no meio */

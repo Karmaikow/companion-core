@@ -12,7 +12,7 @@ import {
   useEcos, bagUsedOf, bagBatches, matchesObjective, batchLabel, knownNow, type RunPhase,
 } from '../ecos/ecosStore';
 import { findNode } from '../ecos/worldNodes';
-import { quickGather } from '../ecos/quickGather';
+import { lootLeft, quickGather, recentLoot } from '../ecos/quickGather';
 import { missionCount, useMissions } from '../missions/missionsStore';
 import { useGame } from '../store';
 
@@ -174,11 +174,16 @@ function TuneResultLine({ grades, pure }: { grades: TuneGrade[]; pure: boolean }
 
 function RecentLoot() {
   const recent = useEcos((s) => s.recent);
-  const grouped = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const r of recent.filter((x) => Date.now() - x.at < 60_000)) m.set(r.key, (m.get(r.key) ?? 0) + r.qty);
-    return [...m.entries()].slice(0, 5);
-  }, [recent]);
+  // a lista some sozinha: antes o prazo só era conferido quando chegava material novo, e a última ficava para sempre
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    setNow(Date.now());
+    const left = lootLeft(recent, Date.now());
+    if (left <= 0) return;
+    const t = window.setTimeout(() => setNow(Date.now()), left + 50);
+    return () => window.clearTimeout(t);
+  }, [recent, now]);
+  const grouped = useMemo(() => recentLoot(recent, now), [recent, now]);
   if (!grouped.length) return null;
   return (
     <ul className="ecos-recent" aria-label="Últimos materiais">

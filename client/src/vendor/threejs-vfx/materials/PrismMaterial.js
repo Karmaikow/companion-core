@@ -6,7 +6,7 @@ import {
   ShaderMaterial,
   Vector3
 } from 'three';
-import { noiseGLSL } from '../shaders/lib/noise.glsl.js';
+import { sharedNoiseGLSL as noiseGLSL } from '../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../shaders/lib/common.glsl.js';
 import { sharedUniforms, frame } from '../core/FrameUniforms.js';
 import { settings } from '../config/settings.js';

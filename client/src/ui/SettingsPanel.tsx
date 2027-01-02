@@ -39,6 +39,7 @@ export function SettingsPanel() {
       <small className="hint">Teclado: WASD anda (corre; Shift anda devagar) · F ataca · Espaço pula · E defende · C senta · 1–9 habilidades (Shift + 1–9 segura para concentrar: até 2,5 s, dano até ×2) · segure V para falar.</small>
 
       <h3>Ela sozinha</h3>
+      <small className="hint">No mundo ela só age por conta própria com o botão “Explorar sozinho” ligado. Desligado, ela faz apenas o que você mandar.</small>
       <Choice k="posture" label="Explorando sozinha, ela…" options={[['pacifica', 'Só passeia'], ['defensiva', 'Se defende'], ['cacadora', 'Caça monstros']]} hint="Ela sempre obedece às ordens no chat: “ataque!”, “fuja!”, “mate 10 monstros na Floresta Densa”, “vá até a Montanha Azul e me chame quando chegar”." />
       <Choice k="fleeAt" label="Foge quando a vida cai abaixo de" options={[[0, 'Nunca'], [0.2, '20%'], [0.3, '30%'], [0.5, '50%']]} hint="Só vale quando ela está agindo sozinha. Enquanto você controla, ela não foge por conta própria." />
       <Choice k="aiWait" label="Depois que você controla, ela espera" options={[[3, '3 s'], [6, '6 s'], [10, '10 s'], [20, '20 s']]} hint="Andar, atacar, usar a barra, pular ou defender é você no controle. Ela só volta a agir sozinha (ou a retomar a ordem que você deu) depois desse tempo sem nenhum comando seu. Uma ordem nova ou um clique num monstro vale na hora." />

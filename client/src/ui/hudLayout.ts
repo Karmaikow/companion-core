@@ -70,8 +70,28 @@ export const useHud = create<HudState>((set, get) => ({
   persist: () => { try { const { pos, size } = get(); localStorage.setItem(KEY, JSON.stringify({ pos, size })); } catch { /* só nesta sessão */ } },
 }));
 
-/** Posição de agora de um botão (a da pessoa ou a padrão). */
-export const hudPos = (id: HudId, pos: Saved['pos'] = useHud.getState().pos): HudPos => pos[id] ?? defaultPos(id);
+/** folga entre o pulo/escudo e os outros botões (px) */
+const GAP = 5;
+/**
+ * Posição de agora de um botão: a da pessoa ou a padrão. O pulo e o escudo sem lugar escolhido desviam do que a pessoa
+ * arrastou: vão para o espaço livre mais perto do lugar padrão (antes ficavam por cima de uma habilidade).
+ */
+export function hudPos(id: HudId, pos: Saved['pos'] = useHud.getState().pos, size = useHud.getState().size): HudPos {
+  const own = pos[id];
+  if (own) return own;
+  const home = defaultPos(id);
+  if (id !== 'jump' && id !== 'block') return home;
+  // o escudo escolhe primeiro; o pulo desvia também dele
+  const taken = HUD_IDS.filter((o) => o !== id && (id === 'jump' || o !== 'jump' || !!pos.jump)).map((o) => ({ ...hudPos(o, pos, size), d: ((HUD_SIZE[id] + HUD_SIZE[o]) / 2) * size + GAP }));
+  const half = (HUD_SIZE[id] * size) / 2 + 2;
+  const free = (p: HudPos) => p.b >= half && p.r >= half && taken.every((o) => Math.hypot(p.r - o.r, p.b - o.b) >= o.d);
+  if (free(home)) return home;
+  for (let far = 4; far <= 260; far += 4) for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * 2 * Math.PI, p = { r: Math.round(home.r + Math.cos(a) * far), b: Math.round(home.b + Math.sin(a) * far) };
+    if (free(p)) return p;
+  }
+  return home;
+}
 
 /** Escreve as variáveis de CSS na raiz. */
 function apply() {

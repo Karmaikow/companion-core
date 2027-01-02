@@ -12,7 +12,7 @@ import {
   DynamicDrawUsage,
   DoubleSide
 } from 'three';
-import { noiseGLSL } from '../shaders/lib/noise.glsl.js';
+import { sharedNoiseGLSL as noiseGLSL } from '../shaders/lib/noise.glsl.js';
 import { commonGLSL } from '../shaders/lib/common.glsl.js';
 import { timeWarpGLSL } from '../shaders/lib/timewarp.glsl.js';
 import { sharedUniforms } from '../core/FrameUniforms.js';

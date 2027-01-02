@@ -43,6 +43,24 @@ export function pickApproach(node: ResourceNode, now = Date.now()): { approach: 
   return { blocked: first ?? 'Não dá para coletar agora.' };
 }
 
+/**
+ * O Companion se afastou do recurso com o cartão aberto? `nearest`: o mais perto que chegou desde que abriu. Até 6 m
+ * nunca fecha (é a distância do botão Coletar, com folga); aberto de longe (clique no computador), fecha 3 m depois de
+ * ele começar a ir embora. Acima de 30 m fecha sempre.
+ */
+export const walkedAway = (dist: number, nearest: number) => dist > 30 || dist > Math.max(6, nearest + 3);
+
+/** Quanto a mensagem do que foi coletado fica na tela (ms). */
+export const LOOT_SHOW_MS = 6000;
+/** O que mostrar agora em "últimos materiais", somado por lote. */
+export function recentLoot(recent: { key: string; qty: number; at: number }[], now: number): [string, number][] {
+  const m = new Map<string, number>();
+  for (const r of recent) if (now - r.at < LOOT_SHOW_MS) m.set(r.key, (m.get(r.key) ?? 0) + r.qty);
+  return [...m.entries()].slice(0, 5);
+}
+/** Daqui a quantos ms a próxima mensagem vence (0 = nenhuma na tela). */
+export const lootLeft = (recent: { at: number }[], now: number) => recent.reduce((a, r) => { const l = r.at + LOOT_SHOW_MS - now; return l > 0 && (a === 0 || l < a) ? l : a; }, 0);
+
 /** Clique no recurso: coleta (ou avisa por que não dá). Clicar de novo no que já está sendo coletado não reinicia. */
 export function quickGather(nodeId: string) {
   const n = findNode(nodeId);

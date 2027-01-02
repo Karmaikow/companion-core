@@ -106,6 +106,9 @@ o mesmo gerador). Botão **Companion World** no topo do Refúgio quando o Compan
   escondendo a borda, câmera que sobe quando um morro fica na frente. Mapa no canto (toque amplia o mundo inteiro).
 - **Explorar sozinho**: o Companion corre em trechos até a pedra-guia mais perto ainda não descoberta, contornando o que
   travar. Primeiro passo da autonomia (GDD: agentes como protagonistas).
+  Com o botão **desligado**, no mundo ela não anda, não caça e não foge por conta própria (2027-01-02, `autopilot` em
+  `scene/world.ts`): só obedece ao controle, ao clique no monstro, à coleta pedida e às ordens do chat. Desligar no meio do
+  caminho para na hora. No Refúgio ela continua passeando (`Roam.free`).
 - Voltar: botão ou pisar no portal depois de se afastar.
 
 **Refúgio de cada Companion:** tabela `companion_biomes` (dono lê, ADM escolhe). Na Fábrica, cada Companion tem
@@ -283,7 +286,7 @@ Os efeitos deixaram de ser pontos com textura e passaram a usar um motor própri
 
 ## Mira pelo mouse e ritmo do ataque (v1.12)
 
-- **Mira no PC:** quando a última interação foi com o mouse (`aim.mouse`, em Combat.tsx), o golpe, a magia, o arco e as habilidades miram no ponto do chão sob o cursor. Área e salto caem nesse ponto, até o alcance. No celular, continua a mira automática no alvo mais perto.
+- **Mira no PC:** quando a última interação foi com o mouse (`aim.mouse`, em Combat.tsx), o golpe, a magia, o arco e as habilidades miram no ponto do chão sob o cursor. Área e salto caem nesse ponto, até o alcance. No celular (`scene/touchAim.ts`) o **direcional aponta** e um alvo a até 60° dessa direção puxa a mira; com o direcional solto, vai no alvo mais perto. Vale para todas as armas e habilidades; a investida vai reto para onde o direcional aponta. Até 2027-01-02 o arco mirava para onde a câmera olhava, e por isso atirava sempre para o mesmo lado.
 - **Animação do golpe:** acelera para caber no ritmo da arma (`timeScale` = duração × cadência × 1,15, entre 1,3 e 3). O corpo fica preso só até o golpe sair, no máximo 0,75 s.
 - **Pedido guardado:** o aperto fica guardado por 0,35 s, então o clique no fim do golpe anterior não se perde.
 - **Segurar F ou Espaço:** continua atacando no ritmo da arma.
@@ -394,6 +397,7 @@ Os efeitos deixaram de ser pontos com textura e passaram a usar um motor própri
   redondo embaixo à direita com as **habilidades em dois arcos** em volta (5 + 4; espaços vazios somem), pular/defender/
   sentar embaixo no meio, **☰** abre o menu numa coluna e o botão de conversa abre a caixa no meio, embaixo. Viagem
   (Companion World/Refúgio) no topo, ao centro. Lembrete de quest e dicas de teclado escondidos.
+  Pular e defender que a pessoa não moveu desviam das habilidades arrastadas para cima deles (`hudPos`, `ui/hudLayout.ts`).
 
 ### Tela que se adapta (2026-12-31)
 

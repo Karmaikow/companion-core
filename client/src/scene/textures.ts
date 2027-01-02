@@ -3,7 +3,7 @@ import * as THREE from 'three';
 function canvas(w: number, h: number) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
-  return [c, c.getContext('2d')!] as const;
+  return [c, c.getContext('2d', { willReadFrequently: true })!] as const;
 }
 
 function rand(seed: number) {
@@ -88,7 +88,7 @@ let dotTex: THREE.Texture | null = null;
 export function softDot() {
   if (dotTex) return dotTex;
   const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d')!, gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  const g = c.getContext('2d', { willReadFrequently: true })!, gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   dotTex = new THREE.CanvasTexture(c);
