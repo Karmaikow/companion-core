@@ -7,9 +7,9 @@ import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   sanitizeNpc, npcStats, npcIssues, npcChoices, npcHereUntil, sanitizeWeather, sanitizeMission, sanitizeSkill, sanitizeBiome, biomeSlug, outskirtsGatePoint,
   NPC_ACTIONS, NPC_GEAR, NPC_GREETINGS, NPC_RELATIONS, NPC_STAYS, NPC_LIMITS, DAY_PHASES, WEATHERS, WEATHER_KINDS, DEFAULT_SKILLS,
-  DIVISIONS, RANKS, DEFENSE_RINGS, DEFENSE_WEAPONS, WEAPON_LABEL, BATTLE_DUTIES, GATES, GATE_IDS, LABYRINTH_R, TRENCH_R, FIELDS_R, OUT_WALL_R,
+  DIVISIONS, RANKS, DEFENSE_RINGS, DEFENSE_WEAPONS, WEAPON_LABEL, BATTLE_DUTIES, COMMAND_AURAS, GATES, GATE_IDS, LABYRINTH_R, TRENCH_R, FIELDS_R, OUT_WALL_R,
   type NpcDef, type NpcGear, type NpcGearKind, type NpcNode, type NpcChoice, type NpcPlace, type NpcMilitary, type NpcAction, type NpcGreeting, type NpcRelation, type NpcStay,
-  type Division, type Rank, type DefenseRing, type DefenseWeapon, type BattleDuty, type GateId, type MissionDef, type SkillDef, type BiomeConfig,
+  type Division, type Rank, type DefenseRing, type DefenseWeapon, type BattleDuty, type CommandAura, type GateId, type MissionDef, type SkillDef, type BiomeConfig,
 } from '@rules';
 import { supabase } from '../backend/online';
 import { safeName, uploadWorldAsset, useCatalog } from './catalog';
@@ -240,6 +240,7 @@ function GearEditor({ gear, busy, upload, onChange }: { gear: NpcGear[]; busy: b
           <b className="grow">{NPC_GEAR[g.kind].label}</b>
           <label className="inline">Tamanho<input type="number" step={0.05} min={0.1} max={2.5} value={g.size} onChange={(e) => set(i, { size: Number(e.target.value) })} style={{ width: 80 }} /></label>
           <label className="inline" title="0 = na ponta de baixo, 1 = na ponta de cima">Onde segura<input type="number" step={0.05} min={0} max={1} value={g.hold} onChange={(e) => set(i, { hold: Number(e.target.value) })} style={{ width: 80 }} /></label>
+          <label className="inline" title="Graus: positivo leva a ponta para longe do corpo">Inclinar<input type="number" step={5} min={-60} max={60} value={g.tilt ?? 0} onChange={(e) => set(i, { tilt: Number(e.target.value) })} style={{ width: 80 }} /></label>
           <label className="inline"><input type="checkbox" checked={g.flip} onChange={(e) => set(i, { flip: e.target.checked })} />virar de ponta-cabeça</label>
           <button className="link" onClick={() => onChange(gear.filter((_, j) => j !== i))}>tirar</button>
         </div>
@@ -360,6 +361,7 @@ function DefenseEditor({ m, skills, onChange, taken }: { m: NpcMilitary; skills:
     </div>
     <small className="hint">{DIVISIONS[m.division].about} Trocar a divisão ajusta o anel e a função.</small>
     {other && <p className="ap-why">{RANKS[m.rank].label} é um cargo único e já é de {other}.</p>}
+    {RANKS[m.rank].unique && <label>Aura de comando<select value={m.aura ?? ''} onChange={(e) => onChange({ aura: (e.target.value || null) as CommandAura | null })}><option value="">Nenhuma</option>{opts(COMMAND_AURAS)}</select>{m.aura && <small className="hint">Até {COMMAND_AURAS[m.aura].r} m: {COMMAND_AURAS[m.aura].about}.</small>}</label>}
     <div className="grid-form">
       <label>Anel<select value={m.ring} onChange={(e) => onChange({ ring: e.target.value as DefenseRing })}>{opts(DEFENSE_RINGS)}</select></label>
       <label>Setor<select value={m.sector ?? ''} onChange={(e) => onChange({ sector: (e.target.value || null) as GateId | null })}><option value="">Reserva (onde precisar)</option>{GATE_IDS.map((g) => <option key={g} value={g}>{GATES[g].label}</option>)}</select></label>

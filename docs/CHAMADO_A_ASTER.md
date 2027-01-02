@@ -49,7 +49,7 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
   costas), com tamanho, onde a mão segura e "virar de ponta-cabeça" (as espadas do Tripo vêm com a ponta para baixo). Entram
   no esqueleto (`scene/npcGear.ts`), então a tropa de longe também aparece armada. Medido: 150 NPCs de 5 modelos, 17 a 19 ms
   por quadro armados e 15 ms sem arma (cidade vazia: 12).
-- Encaixes conferidos: Guarda espada 0,72 e escudo 0,5; General espada 0,85 e escudo 0,6; Arqueiro arco 0,8; Engenheiro
+- Encaixes conferidos: Guarda espada 0,72 e escudo 0,5; Arqueiro arco 0,8; Engenheiro
   machado 0,62 (segura 0,33) e mochila 0,36; Cavaleiro Pesado marreta 0,7 (segura 0,55, senão tapa o rosto).
 - Falta: a arma ainda não muda o golpe no mundo (não há combate de NPC); na prévia da aba o Golpe já segue a arma.
 
@@ -84,6 +84,29 @@ e gritos. Trocar a divisão já sugere o anel e a função da doutrina.
   Booh, Tobbyas e Baby Ashey, porque os Fendidos ainda não têm modelo 3D.
 - Falta para a guerra de verdade: os quatro portões no mapa dos arredores, os jogadores na luta, a vida compartilhada no
   servidor e as habilidades da Forja (`skills`), que a batalha ainda não usa.
+
+### Alto Comando (GDD "As Cinco Lendas" v0.2)
+Fichas prontas em `docs/npcs/alto-comando.json` (conferidas por teste); entram no banco pelo Administrador. Lore, falas e
+segredos são proposta do GDD. **A origem do Aurelion não se resolve:** nem a resposta secreta dele confirma nada.
+
+| Quem | Setor | Função | Aura (`COMMAND_AURAS`) |
+|---|---|---|---|
+| Aurelion, Grande Marechal | todos | protege aliados | Farol Inabalável, 13 m: +15% de golpe, -10% de dano, cura 0,6%/s |
+| Eryndor, feérico | Norte | barreira, magia de gelo | Vigília de Inverno, 8 m: monstros 30% mais lentos |
+| Brakkor, taurino | Sul | segura o portão | Pele de Montanha, 8 m: aliados levam 15% menos dano |
+| Tavius, leporino | Leste | monta e conserta | Mãos Ligeiras, 9 m: obra 30% e máquinas 15% mais rápidas |
+| Shiori, kitsune | Oeste | atira de longe | Vento do Horizonte, 8 m: golpes 20% mais rápidos |
+
+- Só Comandante e Marechal têm aura (`military.aura`). Desenho em `client/src/scene/CommandAura.tsx`, sem luz de verdade.
+- No Alto Comando o alcance vem da arma: arco 12 m, magia 10 m, corpo a corpo 2 m.
+- Nível 11 para os comandantes e 14 para o Marechal. Medido (tropa de 15, 3 hordas, 5 lutas): com os cinco, vence todas com 40
+  monstros na primeira horda e perde todas com 60; sem eles, já perdia com 20. Com nível 20 nada chegava ao portão.
+- Encaixes: Aurelion espada 0,62 (segura 0,12, inclina 25) e escudo 0,6; Brakkor martelo 0,72 (0,45); Tavius chave 0,6 (0,25).
+- O GDD dá um machado ao Brakkor, mas o modelo é um martelo: vale o modelo até decidir. O arquivo `Comandante_Leste` é a Shiori.
+- Falta: arco e caudas da Shiori (1 a 9, módulo separado), as habilidades e supremas de cada um e as missões pessoais.
+
+### Máquinas
+Torretas rúnicas montadas pelos engenheiros: ver `ENGENHARIA_DE_ASTER.md`.
 
 Patentes: Recruta, Soldado, Cabo, Sargento, Tenente (propostas), Capitão, Comandante de Setor e Marechal (da doutrina).
 

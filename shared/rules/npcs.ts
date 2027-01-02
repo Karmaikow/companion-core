@@ -83,7 +83,7 @@ export const NPC_GEAR: Record<NpcGearKind, { label: string; bone: 'mao_direita' 
   escudo: { label: 'Escudo', bone: 'mao_esquerda', size: 0.5, hold: 0.5, flip: false, back: 0 },
   mochila: { label: 'Mochila ou aljava', bone: 'peito', size: 0.36, hold: 0.5, flip: false, back: 0.16 },
 };
-export interface NpcGear { kind: NpcGearKind; url: string; path?: string; size: number; hold: number; flip: boolean }
+export interface NpcGear { kind: NpcGearKind; url: string; path?: string; size: number; hold: number; flip: boolean; /** graus: inclina a ponta para fora (+) ou para o corpo (-) */ tilt?: number }
 
 export interface NpcDef {
   slug: string;
@@ -149,11 +149,24 @@ export const RANKS: Record<Rank, { label: string; order: number; unique: boolean
   recruta: { label: 'Recruta', order: 0, unique: false }, soldado: { label: 'Soldado', order: 1, unique: false },
   cabo: { label: 'Cabo', order: 2, unique: false }, sargento: { label: 'Sargento', order: 3, unique: false },
   tenente: { label: 'Tenente', order: 4, unique: false }, capitao: { label: 'Capitão', order: 5, unique: false },
-  comandante: { label: 'Comandante de Setor', order: 6, unique: true }, marechal: { label: 'Marechal da Cidade', order: 7, unique: true },
+  comandante: { label: 'Comandante de Setor', order: 6, unique: true }, marechal: { label: 'Grande Marechal', order: 7, unique: true },
 };
-export const DEFENSE_WEAPONS = [...WEAPON_KINDS, 'maquina', 'ferramenta', 'nenhuma'] as const;
+export const DEFENSE_WEAPONS = [...WEAPON_KINDS, 'magia', 'maquina', 'ferramenta', 'nenhuma'] as const;
 export type DefenseWeapon = (typeof DEFENSE_WEAPONS)[number];
-export const WEAPON_LABEL: Record<DefenseWeapon, string> = { espada: 'Espada', faca: 'Faca', maca: 'Maça', lanca: 'Lança', cajado: 'Cajado', varinha: 'Varinha', arco: 'Arco', maquina: 'Máquina de cerco', ferramenta: 'Ferramenta', nenhuma: 'Nenhuma' };
+export const WEAPON_LABEL: Record<DefenseWeapon, string> = { espada: 'Espada', faca: 'Faca', maca: 'Maça', lanca: 'Lança', cajado: 'Cajado', varinha: 'Varinha', arco: 'Arco', magia: 'Magia nas mãos', maquina: 'Máquina de cerco', ferramenta: 'Ferramenta', nenhuma: 'Nenhuma' };
+
+/**
+ * Aura de quem comanda: ajuda os aliados em volta (`r` metros) e brilha no chão. Uma por comandante; a do Grande Marechal
+ * é maior e mais forte. Só vale para Comandante de Setor e Marechal. Os números moram em npcBattle.ts.
+ */
+export type CommandAura = 'inverno' | 'montanha' | 'engenho' | 'horizonte' | 'farol';
+export const COMMAND_AURAS: Record<CommandAura, { label: string; about: string; r: number; color: string; accent: string }> = {
+  inverno: { label: 'Vigília de Inverno', about: 'monstros por perto andam 30% mais devagar', r: 8, color: '#1fa8ff', accent: '#d8f4ff' },
+  montanha: { label: 'Pele de Montanha', about: 'aliados por perto levam 15% menos dano', r: 8, color: '#007a3d', accent: '#ffd257' },
+  engenho: { label: 'Mãos Ligeiras', about: 'engenheiros montam e consertam 30% mais rápido, e as máquinas atiram 15% mais rápido', r: 9, color: '#1667ff', accent: '#ffb52e' },
+  horizonte: { label: 'Vento do Horizonte', about: 'aliados por perto golpeiam 20% mais rápido', r: 8, color: '#8a3dff', accent: '#ffc4fb' },
+  farol: { label: 'Farol Inabalável', about: 'aliados batem 15% mais forte, levam 10% menos dano e recuperam vida aos poucos', r: 13, color: '#ff9f0a', accent: '#fff0b8' },
+};
 
 export interface NpcMilitary {
   division: Division;
@@ -170,6 +183,7 @@ export interface NpcMilitary {
   level: number;
   /** vida fixada à mão; 0 = a da divisão, no nível e na patente (npcBattle.ts) */
   hp: number;
+  aura: CommandAura | null;
   /** recua para o anel de dentro com esta fração da vida (0 = nunca) */
   retreatAt: number;
   /** gritos de batalha */
@@ -210,9 +224,9 @@ const WEATHER_SET = Object.fromEntries(WEATHER_KINDS.map((k) => [k, 1])) as Reco
 const WEAPON_SET = Object.fromEntries(DEFENSE_WEAPONS.map((k) => [k, 1])) as Record<DefenseWeapon, 1>;
 
 function cleanMilitary(v: unknown): NpcMilitary {
-  const m = (v ?? {}) as Partial<NpcMilitary>, division = pick(m.division, DIVISIONS, 'guarda'), d = DIVISIONS[division];
+  const m = (v ?? {}) as Partial<NpcMilitary>, division = pick(m.division, DIVISIONS, 'guarda'), d = DIVISIONS[division], rank = pick(m.rank, RANKS, 'soldado');
   return {
-    division, rank: pick(m.rank, RANKS, 'soldado'), weapon: pick(m.weapon, WEAPON_SET, 'espada'), shield: m.shield === true,
+    division, rank, aura: RANKS[rank].unique && typeof m.aura === 'string' && Object.hasOwn(COMMAND_AURAS, m.aura) ? m.aura : null, weapon: pick(m.weapon, WEAPON_SET, 'espada'), shield: m.shield === true,
     skills: slugList(m.skills, NPC_LIMITS.skills), duty: pick(m.duty, BATTLE_DUTIES, d.duty), ring: pick(m.ring, DEFENSE_RINGS, d.ring),
     sector: GATE_IDS.includes(m.sector as GateId) ? (m.sector as GateId) : null,
     level: Math.round(num(m.level, 1, 60, 10)), hp: Math.round(num(m.hp, 0, 100_000, 0)), retreatAt: num(m.retreatAt, 0, 0.9, 0.2), cries: texts(m.cries, NPC_LIMITS.cries, 100),
@@ -245,7 +259,7 @@ export function sanitizeNpc(input: unknown): NpcDef | null {
   for (const raw of arr(n.gear)) {
     const g = (raw ?? {}) as Partial<NpcGear>, f = file(g), kind = typeof g.kind === 'string' && Object.hasOwn(NPC_GEAR, g.kind) ? g.kind : null;
     if (!f || !kind || gear.some((o) => NPC_GEAR[o.kind].bone === NPC_GEAR[kind].bone)) continue;
-    gear.push({ kind, ...f, size: num(g.size, 0.1, 2.5, NPC_GEAR[kind].size), hold: num(g.hold, 0, 1, NPC_GEAR[kind].hold), flip: typeof g.flip === 'boolean' ? g.flip : NPC_GEAR[kind].flip });
+    gear.push({ kind, ...f, size: num(g.size, 0.1, 2.5, NPC_GEAR[kind].size), hold: num(g.hold, 0, 1, NPC_GEAR[kind].hold), flip: typeof g.flip === 'boolean' ? g.flip : NPC_GEAR[kind].flip, ...(num(g.tilt, -60, 60, 0) ? { tilt: num(g.tilt, -60, 60, 0) } : {}) });
   }
   return {
     slug: n.slug, name, race: clampText(n.race, 40).trim(), title: clampText(n.title, 60).trim(),

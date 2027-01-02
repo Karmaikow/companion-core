@@ -6,13 +6,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
-import { stepBattle, type Battle, type CreatureDef, type DefenseWeapon, type Fighter, type NpcDef, type WarMonster } from '@rules';
+import { COMMAND_AURAS, stepBattle, type Battle, type CreatureDef, type DefenseWeapon, type Fighter, type MachinePurpose, type NpcDef, type WarMonster } from '@rules';
+import { CommandAuraFx } from './CommandAura';
 import { Crowd, type CrowdMember } from './crowd';
+import { buildMachine, type MachineBody } from './machineBody';
 import type { WalkerFiles } from './walkerBody';
 
 const STEP = 0.1, FLY = 0.35;
 const KINDS = ['idle', 'walk', 'run', 'attack', 'attack:espada', 'attack:maca', 'attack:magia', 'cast', 'shoot', 'mine', 'happy', 'faint'];
-const HIT: Record<DefenseWeapon, string> = { espada: 'attack:espada', faca: 'attack:espada', maca: 'attack:maca', lanca: 'attack:espada', cajado: 'cast', varinha: 'attack:magia', arco: 'shoot', maquina: 'attack:magia', ferramenta: 'attack:maca', nenhuma: 'attack' };
+const HIT: Record<DefenseWeapon, string> = { espada: 'attack:espada', faca: 'attack:espada', maca: 'attack:maca', lanca: 'attack:espada', cajado: 'cast', varinha: 'attack:magia', arco: 'shoot', magia: 'attack:magia', maquina: 'attack:magia', ferramenta: 'attack:maca', nenhuma: 'attack' };
+const SHOT: Record<MachinePurpose, string> = { rajada: '#49b4ff', impacto: '#ffa52e', gelo: '#9df0ff' };
 const MAX = 400, UP = new THREE.Vector3(0, 1, 0);
 const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), C = new THREE.Color();
 
@@ -52,7 +55,11 @@ function Fight({ battle, cast, speed, onTick }: { battle: Battle; cast: Training
   const members = useRef(new Map<string, CrowdMember & { px: number; pz: number; clip0: string }>());
   const acc = useRef(0), tick = useRef(0), clock = useRef(0);
   const door = useRef<THREE.Group>(null), gem = useRef<THREE.Mesh>(null), dummies = useRef<THREE.InstancedMesh>(null), bars = useRef<THREE.InstancedMesh>(null), backs = useRef<THREE.InstancedMesh>(null), shots = useRef<THREE.InstancedMesh>(null);
-  const flying = useRef<{ x0: number; z0: number; x1: number; z1: number; at: number; horde: boolean }[]>([]);
+  const flying = useRef<{ x0: number; z0: number; x1: number; z1: number; at: number; y: number; big: number; color: string }[]>([]);
+  // máquinas de engenharia e auras: poucas, com corpo próprio
+  const yard = useMemo(() => new THREE.Group(), []), machines = useRef(new Map<string, MachineBody>()), auras = useRef(new Map<string, THREE.Group>());
+  useEffect(() => { const all = machines.current; return () => { for (const b of all.values()) b.dispose(); all.clear(); yard.clear(); }; }, [yard]);
+  const leads = useMemo(() => battle.fighters.filter((f) => f.mil?.aura), [battle]);
   const fallen = useRef(new Map<string, number>());
   const [cries, setCries] = useState<{ id: string; text: string; until: number }[]>([]);
   const look = useMemo(() => {
@@ -76,14 +83,36 @@ function Fight({ battle, cast, speed, onTick }: { battle: Battle; cast: Training
       stepBattle(battle, STEP);
       const at = (id: string) => battle.fighters.find((f) => f.id === id);
       for (const e of battle.events) {
-        if (e.kind === 'golpe' && e.far) { const a = at(e.from), b = at(e.to); if (a && b && flying.current.length < 60) flying.current.push({ x0: a.x, z0: a.z, x1: b.x, z1: b.z, at: clock.current, horde: a.side === 'horda' }); }
+        if (e.kind === 'golpe' && e.far) { const a = at(e.from), b = at(e.to); if (a && b && flying.current.length < 60) flying.current.push({ x0: a.x, z0: a.z, x1: b.x, z1: b.z, at: clock.current, y: a.machine ? 1.15 : 0.9, big: a.machine?.purpose === 'impacto' ? 2.2 : 1, color: a.side === 'horda' ? '#ff7a5c' : a.machine ? SHOT[a.machine.purpose] : a.mil?.aura ? COMMAND_AURAS[a.mil.aura].color : '#bfe6ff' }); }
         if (e.kind === 'queda') fallen.current.set(e.id, clock.current);
         if (e.kind === 'grito') setCries((l) => [...l.filter((c) => c.until > clock.current && c.id !== e.id).slice(-2), { id: e.id, text: e.text, until: clock.current + 2.6 }]);
       }
     }
     const k = acc.current / STEP; let d = 0, b = 0;
     const box = bars.current!, back = backs.current!, doll = dummies.current!;
+    const life = (f: Fighter, x: number, z: number, size: number) => {
+      if (f.hp <= 0 || b >= MAX) return;
+      const w = 0.9 * Math.max(0.8, Math.min(1.6, size)), r = f.hp / f.max, y = size + 0.35;
+      back.setMatrixAt(b, M.compose(P.set(x, y, z), camera.quaternion, S.set(w + 0.06, 0.15, 1)));
+      P.set(-(1 - r) * w / 2, 0, 0.01).applyQuaternion(camera.quaternion);
+      box.setMatrixAt(b, M.compose(P.add(new THREE.Vector3(x, y, z)), camera.quaternion, S.set(Math.max(0.001, w * r), 0.09, 1)));
+      box.setColorAt(b++, C.set(f.side === 'horda' ? '#e05a50' : f.machine && f.built! < 1 ? '#6db7ff' : r > 0.5 ? '#5fd07f' : r > 0.25 ? '#f0c04a' : '#ff8a3c'));
+    };
     for (const f of battle.fighters) {
+      if (f.machine) {
+        let o = machines.current.get(f.id);
+        if (!o) { o = buildMachine(f.machine); machines.current.set(f.id, o); yard.add(o.group); }
+        const g = o.group, kick = Math.max(0, 1 - (battle.t + acc.current - f.struck) * 5), down = f.hp <= 0;
+        g.position.x += (f.x - g.position.x) * (g.userData.set ? Math.min(1, dt * 12) : 1); g.position.z += (f.z - g.position.z) * (g.userData.set ? Math.min(1, dt * 12) : 1); g.userData.set = true;
+        if (!down) o.stage(f.built!);
+        if (f.built! >= 1) o.glow(down ? 0 : 0.75 + 0.25 * Math.sin(clock.current * 3) + kick);
+        o.head.rotation.y += Math.atan2(Math.sin(f.yaw - o.head.rotation.y), Math.cos(f.yaw - o.head.rotation.y)) * Math.min(1, dt * 8);
+        o.head.position.set(-Math.sin(o.head.rotation.y) * kick * 0.09, o.headY, -Math.cos(o.head.rotation.y) * kick * 0.09);
+        // destruída: tomba e fica no campo como sucata
+        g.rotation.z += ((down ? 0.42 : 0) - g.rotation.z) * Math.min(1, dt * 5); g.position.y += ((down ? -0.18 : 0) - g.position.y) * Math.min(1, dt * 5);
+        life(f, g.position.x, g.position.z, 1.45);
+        continue;
+      }
       const { files, size } = look(f), since = fallen.current.has(f.id) ? clock.current - fallen.current.get(f.id)! : -1;
       let m = members.current.get(f.id);
       if (!m) { m = { files: files ?? { url: '', anims: [] }, x: f.x, y: 0, z: f.z, yaw: f.yaw, size, clip: 'idle', clip0: 'idle', t: Math.random() * 3, show: false, px: f.x, pz: f.z }; members.current.set(f.id, m); }
@@ -105,19 +134,15 @@ function Fight({ battle, cast, speed, onTick }: { battle: Battle; cast: Training
         doll.setMatrixAt(d, M.compose(P.set(m.x, m.y + (since >= 0 ? 0.25 : size / 2), m.z), Q, S.setScalar(size)));
         doll.setColorAt(d++, C.set(f.side === 'aster' ? '#5f86dc' : '#b2504f'));
       }
-      if (f.hp > 0 && b < MAX) {
-        const w = 0.9 * Math.max(0.8, Math.min(1.6, size)), r = f.hp / f.max, y = size + 0.35;
-        back.setMatrixAt(b, M.compose(P.set(m.x, y, m.z), camera.quaternion, S.set(w + 0.06, 0.15, 1)));
-        P.set(-(1 - r) * w / 2, 0, 0.01).applyQuaternion(camera.quaternion);
-        box.setMatrixAt(b, M.compose(P.add(new THREE.Vector3(m.x, y, m.z)), camera.quaternion, S.set(Math.max(0.001, w * r), 0.09, 1)));
-        box.setColorAt(b++, C.set(f.side === 'horda' ? '#e05a50' : r > 0.5 ? '#5fd07f' : r > 0.25 ? '#f0c04a' : '#ff8a3c'));
-      }
+      life(f, m.x, m.z, size);
+      const halo = auras.current.get(f.id);
+      if (halo) { halo.position.set(m.x, 0, m.z); halo.visible = f.hp > 0; }
     }
     doll.count = d; box.count = back.count = b;
     for (const i of [doll, box, back]) { i.instanceMatrix.needsUpdate = true; if (i.instanceColor) i.instanceColor.needsUpdate = true; }
     flying.current = flying.current.filter((s) => clock.current - s.at < FLY);
     const shot = shots.current!; shot.count = flying.current.length;
-    flying.current.forEach((s, i) => { const u = (clock.current - s.at) / FLY; shot.setMatrixAt(i, M.compose(P.set(s.x0 + (s.x1 - s.x0) * u, 0.9 + Math.sin(u * Math.PI) * 0.8, s.z0 + (s.z1 - s.z0) * u), Q.identity(), S.setScalar(1))); shot.setColorAt(i, C.set(s.horde ? '#ff7a5c' : '#bfe6ff')); });
+    flying.current.forEach((s, i) => { const u = (clock.current - s.at) / FLY; shot.setMatrixAt(i, M.compose(P.set(s.x0 + (s.x1 - s.x0) * u, s.y + Math.sin(u * Math.PI) * 0.8, s.z0 + (s.z1 - s.z0) * u), Q.identity(), S.setScalar(s.big))); shot.setColorAt(i, C.set(s.color)); });
     shot.instanceMatrix.needsUpdate = true; if (shot.instanceColor) shot.instanceColor.needsUpdate = true;
     if (door.current) { const open = battle.gate.hp <= 0; door.current.rotation.x += ((open ? -Math.PI / 2 : 0) - door.current.rotation.x) * Math.min(1, dt * 4); }
     if (gem.current) { gem.current.rotation.y += dt * 0.6; gem.current.scale.setScalar(0.5 + 0.5 * battle.crystal.hp / battle.crystal.max); }
@@ -129,6 +154,8 @@ function Fight({ battle, cast, speed, onTick }: { battle: Battle; cast: Training
 
   return <>
     <primitive object={crowd.group} />
+    <primitive object={yard} />
+    {leads.map((f) => <group key={f.id} ref={(g) => { if (g) auras.current.set(f.id, g); else auras.current.delete(f.id); }}><CommandAuraFx aura={f.mil!.aura!} size={look(f).size} /></group>)}
     <group ref={door}><mesh position={[0, 1.4, 0]}><boxGeometry args={[4.5, 2.8, 0.35]} /><meshLambertMaterial color="#6b4a2f" /></mesh></group>
     <mesh ref={gem} position={[0, 2.2, battle.crystal.z]}><octahedronGeometry args={[1.5]} /><meshStandardMaterial color="#7fd6ff" emissive="#2f8fd0" emissiveIntensity={0.7} roughness={0.25} /></mesh>
     <instancedMesh ref={dummies} args={[undefined, undefined, MAX]} frustumCulled={false}><capsuleGeometry args={[0.24, 0.5, 4, 10]} /><meshLambertMaterial /></instancedMesh>

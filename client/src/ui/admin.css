@@ -482,4 +482,12 @@ html:has(.admin) { scrollbar-color: var(--a-line-2, #3a4b70) #0c0b15; scroll-pad
 .admin .npc-troop thead th { color: var(--a-ink-2); font-weight: 400; }
 .admin .npc-result { position: absolute; inset: 16px 0 auto; margin: 0 auto; width: max-content; max-width: 90%; padding: 8px 20px; border-radius: 12px; background: #0d1726cc; color: #ffe7b8; font: 700 1.25rem var(--serif); }
 .admin .npc-result.derrota { color: #ffb3a6; }
+.admin .npc-result small { display: block; font: 400 0.82rem var(--sans, inherit); text-align: center; }
+.admin .npc-yard { display: grid; gap: 8px; }
+.admin .npc-yard h3 { margin: 0; }
+.admin .npc-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.admin .npc-plans article { display: grid; grid-template-columns: 84px 1fr; gap: 6px 12px; align-content: start; padding: 12px; border: 1px solid var(--a-line); border-radius: 12px; }
+.admin .npc-plans article > .cost, .admin .npc-plans article > .row { grid-column: 1 / -1; }
+.admin .npc-plans small { display: block; color: var(--a-ink-2); }
+.admin .npc-plans .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; align-items: center; }
 .npc-cry { padding: 4px 10px; border-radius: 10px; background: #0d1726cc; color: #ffe7b8; font-size: 0.8rem; white-space: nowrap; }
