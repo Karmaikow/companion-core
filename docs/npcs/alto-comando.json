@@ -1,0 +1,718 @@
+[
+ {
+  "arquivo": "aurelion",
+  "slug": "aurelion",
+  "name": "Aurelion",
+  "race": "Desconhecida",
+  "title": "O Inabalável",
+  "lore": {
+   "about": "Grande Marechal de Áster. Assumiu a defesa durante uma crise que quase rompeu a cidade e ficou na linha de frente até o fim. Ouve os quatro comandantes antes de decidir e nunca joga a culpa em quem obedeceu.",
+   "question": "De onde você veio, Aurelion?",
+   "secret": "Já ouvi muitas respostas para essa pergunta. Nenhuma foi minha. Os registros antigos falam de alguém com uma armadura como esta, em épocas que não combinam entre si. Não vou dizer que estão certos, nem que estão errados. O que posso contar é o que me tira o sono: um dia talvez eu precise escolher qual parte desta cidade será salva. Por isso preparo os quatro. Áster não pode depender só de mim.",
+   "need": 12
+  },
+  "lines": [
+   "Enquanto houver alguém atrás de minhas muralhas, eu ainda não posso cair.",
+   "Ninguém fica para trás. Nem soldado, nem civil.",
+   "Ouvi os quatro. Agora eu decido.",
+   "Os comandantes discordam. É por isso que confio neles."
+  ],
+  "talk": [
+   {
+    "id": "oi",
+    "text": "Você está em Áster. Aqui, cada pessoa atrás destas muralhas conta. Inclusive você.",
+    "choices": [
+     {
+      "text": "Como você escolheu os comandantes?",
+      "next": "quatro",
+      "bond": 1
+     },
+     {
+      "text": "Como está a defesa?",
+      "next": "defesa",
+      "bond": 0
+     },
+     {
+      "text": "Até logo, Marechal.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "quatro",
+    "text": "Procurei quem enxergava problemas que os outros não viam. A primeira reunião foi um desastre. Não pedi amizade; pedi que mostrassem, agindo, que protegeriam a cidade.",
+    "choices": [
+     {
+      "text": "E deu certo?",
+      "next": "certo",
+      "bond": 1
+     },
+     {
+      "text": "Entendi.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "certo",
+    "text": "Eles ainda discutem. Mas, quando o alarme toca, lutam como uma defesa só.",
+    "choices": [
+     {
+      "text": "Que bom saber disso.",
+      "next": "",
+      "bond": 1
+     }
+    ]
+   },
+   {
+    "id": "defesa",
+    "text": "Firme. Não porque somos invencíveis, mas porque ninguém aqui luta sozinho.",
+    "choices": [
+     {
+      "text": "Conte comigo.",
+      "next": "",
+      "bond": 1
+     },
+     {
+      "text": "Até logo.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   }
+  ],
+  "actions": {
+   "observar": 4,
+   "caminhar": 2,
+   "conversar": 3
+  },
+  "greeting": "cumprimenta",
+  "relations": [
+   {
+    "npc": "eryndor",
+    "kind": "colega",
+    "line": "O que você vê que eu ainda não vi?"
+   },
+   {
+    "npc": "brakkor",
+    "kind": "colega",
+    "line": "Sua linha segurou. Descanse."
+   },
+   {
+    "npc": "tavius",
+    "kind": "colega",
+    "line": "Teste longe da muralha, Tavius."
+   },
+   {
+    "npc": "shiori",
+    "kind": "colega",
+    "line": "O que dizem os ventos do Oeste?"
+   }
+  ],
+  "place": {
+   "map": "cidade",
+   "x": 6,
+   "z": 12,
+   "r": 4,
+   "stay": "area"
+  },
+  "size": 1.5,
+  "gear": [
+   {
+    "kind": "espada",
+    "arquivo": "espada-marechal",
+    "size": 0.62,
+    "hold": 0.12,
+    "flip": true,
+    "tilt": 25
+   },
+   {
+    "kind": "escudo",
+    "arquivo": "escudo-marechal",
+    "size": 0.6
+   }
+  ],
+  "military": {
+   "division": "comando",
+   "level": 14,
+   "rank": "marechal",
+   "weapon": "espada",
+   "shield": true,
+   "duty": "proteger",
+   "ring": "cidade",
+   "sector": null,
+   "aura": "farol",
+   "retreatAt": 0,
+   "cries": [
+    "Por Áster!",
+    "Ninguém cai sozinho!",
+    "Segurem a linha comigo!"
+   ]
+  }
+ },
+ {
+  "arquivo": "eryndor",
+  "slug": "eryndor",
+  "name": "Eryndor",
+  "race": "Feérico",
+  "title": "O Vigia Ancestral",
+  "lore": {
+   "about": "Comandante do Norte, mago de gelo e estrategista. Percebe padrões onde os outros veem acaso e prefere vencer antes que a luta comece. Fala pouco, com um humor seco e certeiro.",
+   "question": "Que registros são esses que você sempre relê?",
+   "secret": "São de antes de eu aceitar o posto. Vi sinais de algo que não soube explicar. Avisei, e minhas notas foram chamadas de inconclusivas. O que veio depois deixou marcas que não esqueci. Não foi traição de ninguém. É só a culpa de achar que eu poderia ter visto mais. E agora os mesmos sinais estão voltando.",
+   "need": 12
+  },
+  "lines": [
+   "O silêncio do Norte mudou. Percebeu?",
+   "A batalha não começa quando as espadas são erguidas.",
+   "Improviso é o nome bonito da falta de informação.",
+   "Estou de olho. Sempre estou."
+  ],
+  "talk": [
+   {
+    "id": "oi",
+    "text": "Você demorou três passos a mais do que o normal para falar comigo. Dúvida ou respeito?",
+    "choices": [
+     {
+      "text": "O que você vigia?",
+      "next": "vigia",
+      "bond": 0
+     },
+     {
+      "text": "Respeito.",
+      "next": "respeito",
+      "bond": 1
+     },
+     {
+      "text": "Só estava de passagem.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "vigia",
+    "text": "O vento, os pássaros, as pegadas que não deveriam existir. Coisas pequenas. O perigo quase sempre começa pequeno.",
+    "choices": [
+     {
+      "text": "Posso ajudar a vigiar?",
+      "next": "ajuda",
+      "bond": 1
+     },
+     {
+      "text": "Boa vigília.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "respeito",
+    "text": "Resposta prudente. Talvez você dure bastante por aqui.",
+    "choices": [
+     {
+      "text": "Vou tomar como elogio.",
+      "next": "",
+      "bond": 1
+     }
+    ]
+   },
+   {
+    "id": "ajuda",
+    "text": "Pode. Anote o que parecer fora do lugar. Principalmente o que os outros disserem que não é nada.",
+    "choices": [
+     {
+      "text": "Combinado.",
+      "next": "",
+      "bond": 1
+     }
+    ]
+   }
+  ],
+  "actions": {
+   "observar": 5,
+   "caminhar": 2,
+   "conversar": 1
+  },
+  "greeting": "olha",
+  "relations": [
+   {
+    "npc": "aurelion",
+    "kind": "colega",
+    "line": "Três possibilidades, Marechal. Só uma me preocupa."
+   },
+   {
+    "npc": "brakkor",
+    "kind": "colega",
+    "line": "Força sem ler o terreno desperdiça vidas."
+   },
+   {
+    "npc": "tavius",
+    "kind": "colega",
+    "line": "Esse protótipo foi testado antes?"
+   },
+   {
+    "npc": "shiori",
+    "kind": "colega",
+    "line": "Você se arrisca demais por uma resposta."
+   }
+  ],
+  "place": {
+   "map": "cidade",
+   "x": 5,
+   "z": -52,
+   "r": 4,
+   "stay": "area"
+  },
+  "size": 1.4,
+  "gear": [],
+  "military": {
+   "division": "comando",
+   "level": 11,
+   "rank": "comandante",
+   "weapon": "magia",
+   "shield": false,
+   "duty": "barreira",
+   "ring": "cidade",
+   "sector": "norte",
+   "aura": "inverno",
+   "retreatAt": 0.2,
+   "cries": [
+    "O inverno chegou.",
+    "Exatamente onde eu os queria.",
+    "Muralha invernal!"
+   ]
+  }
+ },
+ {
+  "arquivo": "brakkor",
+  "slug": "brakkor",
+  "name": "Brakkor",
+  "race": "Taurino",
+  "title": "O Colosso de Áster",
+  "lore": {
+   "about": "Comandante do Sul. Fica entre o perigo e os outros, e faz isso com gosto. Direto e leal, respeita trabalhadores e soldados comuns, e tem um lado gentil que aparece quando ninguém espera.",
+   "question": "Por que você nunca sai do seu posto?",
+   "secret": "Acham que é orgulho. Não é. Uma vez eu tive que mandar recuar. Salvou muita gente. Mas alguém importante para mim ficou para trás na confusão, e nunca encontramos. Eu prometi a mim mesmo não confundir coragem com teimosia de novo. Então escolho bem onde finco os pés. E, quando finco, é para valer.",
+   "need": 12
+  },
+  "lines": [
+   "Enquanto minhas patas estiverem firmes no chão, nenhum inimigo passará.",
+   "Plano bom é plano curto.",
+   "Já comeu? Ninguém segura muralha de barriga vazia.",
+   "Respeite quem levantou esta parede, pedra por pedra."
+  ],
+  "talk": [
+   {
+    "id": "oi",
+    "text": "Hum. Você não é grande. Tudo bem. A muralha também é feita de pedra pequena.",
+    "choices": [
+     {
+      "text": "Como você ficou tão forte?",
+      "next": "forte",
+      "bond": 1
+     },
+     {
+      "text": "O que é esse martelo?",
+      "next": "martelo",
+      "bond": 0
+     },
+     {
+      "text": "Até mais, Brakkor.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "forte",
+    "text": "Na minha terra, forte é quem segura os outros quando o chão cede. Músculo só ajuda.",
+    "choices": [
+     {
+      "text": "Gostei disso.",
+      "next": "",
+      "bond": 1
+     },
+     {
+      "text": "Entendi.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "martelo",
+    "text": "Pedra, cristal e paciência. Mais pedra que paciência. O chão treme quando ele desce.",
+    "choices": [
+     {
+      "text": "Posso segurar?",
+      "next": "segurar",
+      "bond": 1
+     },
+     {
+      "text": "Melhor ficar longe, então.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "segurar",
+    "text": "Ha! Se levantar, o almoço é por minha conta. Se não levantar, também é.",
+    "choices": [
+     {
+      "text": "Trato feito!",
+      "next": "",
+      "bond": 1
+     }
+    ]
+   }
+  ],
+  "actions": {
+   "observar": 3,
+   "caminhar": 2,
+   "comer": 2,
+   "conversar": 2
+  },
+  "greeting": "cumprimenta",
+  "relations": [
+   {
+    "npc": "aurelion",
+    "kind": "colega",
+    "line": "O Sul está de pé, Marechal."
+   },
+   {
+    "npc": "eryndor",
+    "kind": "colega",
+    "line": "Você pensa, eu seguro."
+   },
+   {
+    "npc": "tavius",
+    "kind": "colega",
+    "line": "Era para soltar essa fumaça?"
+   },
+   {
+    "npc": "shiori",
+    "kind": "colega",
+    "line": "Você olha por cima. Eu olho de frente."
+   }
+  ],
+  "place": {
+   "map": "cidade",
+   "x": 5,
+   "z": 52,
+   "r": 4,
+   "stay": "area"
+  },
+  "size": 1.65,
+  "gear": [
+   {
+    "kind": "martelo",
+    "arquivo": "martelo",
+    "size": 0.72,
+    "hold": 0.45,
+    "flip": false
+   }
+  ],
+  "military": {
+   "division": "comando",
+   "level": 11,
+   "rank": "comandante",
+   "weapon": "maca",
+   "shield": false,
+   "duty": "segurar",
+   "ring": "cidade",
+   "sector": "sul",
+   "aura": "montanha",
+   "retreatAt": 0,
+   "cries": [
+    "Daqui vocês não passam!",
+    "Firmes como rocha!",
+    "Venham!"
+   ]
+  }
+ },
+ {
+  "arquivo": "tavius",
+  "slug": "tavius",
+  "name": "Tavius",
+  "race": "Leporino",
+  "title": "O Engenho Veloz",
+  "lore": {
+   "about": "Comandante do Leste e chefe dos engenheiros. Inventor inquieto que conversa com as próprias máquinas e se ofende quando alguém chama uma delas de sucata. Transforma material coletado em defesa.",
+   "question": "Que peça é essa que você guarda no bolso?",
+   "secret": "Ah, isso? É uma história engraçada! Eu sempre conto como uma história engraçada. É do meu primeiro grande projeto. Ele falhou num teste e machucou alguém que confiava em mim. Eu me empolguei e ignorei um risco. Nunca mais montei aquela configuração. Invenção falhar não me assusta. O que me assusta é outra pessoa pagar por isso.",
+   "need": 12
+  },
+  "lines": [
+   "Está quase perfeitamente calibrada! Quase.",
+   "Sucata? SUCATA? Ela tem nome!",
+   "Uma boa invenção pode impedir que o inimigo chegue até a muralha.",
+   "Não encoste aí. Nem aí. Aí pode."
+  ],
+  "talk": [
+   {
+    "id": "oi",
+    "text": "Oi! Cuidado com a mola. A outra mola. Pronto, sobreviveu! No que posso ajudar?",
+    "choices": [
+     {
+      "text": "O que você está montando?",
+      "next": "torreta",
+      "bond": 1
+     },
+     {
+      "text": "Precisa de material?",
+      "next": "material",
+      "bond": 1
+     },
+     {
+      "text": "Nada, já estou saindo!",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "torreta",
+    "text": "Torretas rúnicas! Chassi, base, módulo, cristal no meio, e ela decide sozinha em quem atirar. Nenhuma sai igual à outra.",
+    "choices": [
+     {
+      "text": "É seguro?",
+      "next": "seguro",
+      "bond": 0
+     },
+     {
+      "text": "Que genial!",
+      "next": "",
+      "bond": 1
+     }
+    ]
+   },
+   {
+    "id": "seguro",
+    "text": "Eryndor me pediu um relatório de risco. Entreguei um papel escrito \"risco calculado\". Ele não riu.",
+    "choices": [
+     {
+      "text": "Eu ri.",
+      "next": "",
+      "bond": 1
+     },
+     {
+      "text": "Vou ficar um passo atrás.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "material",
+    "text": "Sempre! Ferro para o corpo, cobre para as runas e Cristal Safira para o núcleo. Você coleta, a gente constrói.",
+    "choices": [
+     {
+      "text": "Vou ficar de olho.",
+      "next": "",
+      "bond": 1
+     }
+    ]
+   }
+  ],
+  "actions": {
+   "trabalhar": 5,
+   "caminhar": 3,
+   "conversar": 2
+  },
+  "greeting": "cumprimenta",
+  "relations": [
+   {
+    "npc": "aurelion",
+    "kind": "colega",
+    "line": "Longe da muralha, Marechal! Prometo!"
+   },
+   {
+    "npc": "eryndor",
+    "kind": "colega",
+    "line": "Relatório de risco: risco calculado."
+   },
+   {
+    "npc": "brakkor",
+    "kind": "colega",
+    "line": "Testa essa aqui? É rapidinho!"
+   },
+   {
+    "npc": "shiori",
+    "kind": "colega",
+    "line": "Ela é silenciosa na maior parte do tempo!"
+   }
+  ],
+  "place": {
+   "map": "cidade",
+   "x": 52,
+   "z": 5,
+   "r": 4,
+   "stay": "area"
+  },
+  "size": 0.95,
+  "gear": [
+   {
+    "kind": "martelo",
+    "arquivo": "chave",
+    "size": 0.6,
+    "hold": 0.25,
+    "flip": false
+   }
+  ],
+  "military": {
+   "division": "comando",
+   "level": 11,
+   "rank": "comandante",
+   "weapon": "ferramenta",
+   "shield": false,
+   "duty": "reparar",
+   "ring": "cidade",
+   "sector": "leste",
+   "aura": "engenho",
+   "retreatAt": 0.3,
+   "cries": [
+    "Liga, liga, liga!",
+    "Funcionou! Viram? Funcionou!",
+    "Protejam a máquina!"
+   ]
+  }
+ },
+ {
+  "arquivo": "leste",
+  "slug": "shiori",
+  "name": "Shiori",
+  "race": "Kitsune",
+  "title": "A Senhora do Horizonte",
+  "lore": {
+   "about": "Comandante do Oeste. Arqueira kitsune do vento e do éter, cuida do reconhecimento. Elegante e difícil de ler, quer que os batedores voltem com informações, não com bravatas.",
+   "question": "Você sente falta de casa?",
+   "secret": "Que pergunta direta. Gosto. Deixei alguém da minha comunidade para trás quando segui o rastro de uma ameaça. Foi necessário, e eu faria de novo. Mas nunca expliquei por quê, nem soube o que aconteceu depois. Meu medo não é voltar. É descobrir que minha escolha foi entendida como abandono.",
+   "need": 12
+  },
+  "lines": [
+   "Você pode perseguir minha sombra. Só ela.",
+   "Enxergar não é o mesmo que compreender.",
+   "Volte com informações, não com bravatas.",
+   "Essa trilha parece segura demais. Cuidado."
+  ],
+  "talk": [
+   {
+    "id": "oi",
+    "text": "Você olhou primeiro para as orelhas. Todo mundo olha. O que procura no Oeste?",
+    "choices": [
+     {
+      "text": "Como você usa as ilusões?",
+      "next": "ilusao",
+      "bond": 0
+     },
+     {
+      "text": "Desculpe pelas orelhas.",
+      "next": "orelhas",
+      "bond": 1
+     },
+     {
+      "text": "Só o horizonte.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "ilusao",
+    "text": "Uma boa ilusão não esconde a verdade. Só deixa o inimigo escolher a mentira que prefere.",
+    "choices": [
+     {
+      "text": "Me ensina um dia?",
+      "next": "ensina",
+      "bond": 1
+     },
+     {
+      "text": "Assustador.",
+      "next": "",
+      "bond": 0
+     }
+    ]
+   },
+   {
+    "id": "orelhas",
+    "text": "Ora, são ótimas orelhas. Ouviram você chegar há meia rua.",
+    "choices": [
+     {
+      "text": "Agora fiquei com vergonha.",
+      "next": "",
+      "bond": 1
+     }
+    ]
+   },
+   {
+    "id": "ensina",
+    "text": "Talvez. Comece notando o que mudou nesta rua desde ontem. Depois me conte.",
+    "choices": [
+     {
+      "text": "Vou prestar atenção.",
+      "next": "",
+      "bond": 1
+     }
+    ]
+   }
+  ],
+  "actions": {
+   "observar": 4,
+   "caminhar": 4,
+   "conversar": 2
+  },
+  "greeting": "cumprimenta",
+  "relations": [
+   {
+    "npc": "aurelion",
+    "kind": "colega",
+    "line": "Os batedores voltaram. Todos."
+   },
+   {
+    "npc": "eryndor",
+    "kind": "colega",
+    "line": "Você observa. Eu vou até lá."
+   },
+   {
+    "npc": "brakkor",
+    "kind": "colega",
+    "line": "Nem todo inimigo se enfrenta de frente."
+   },
+   {
+    "npc": "tavius",
+    "kind": "colega",
+    "line": "Lindo. Agora faça sem barulho."
+   }
+  ],
+  "place": {
+   "map": "cidade",
+   "x": -52,
+   "z": 5,
+   "r": 4,
+   "stay": "area"
+  },
+  "size": 1.3,
+  "gear": [],
+  "military": {
+   "division": "comando",
+   "level": 11,
+   "rank": "comandante",
+   "weapon": "arco",
+   "shield": false,
+   "duty": "reconhecer",
+   "ring": "cidade",
+   "sector": "oeste",
+   "aura": "horizonte",
+   "retreatAt": 0.2,
+   "cries": [
+    "O vento já escolheu o alvo.",
+    "Olhem para a sombra errada.",
+    "Flecha errante!"
+   ]
+  }
+ }
+]

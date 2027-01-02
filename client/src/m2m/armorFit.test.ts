@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { bodyBesideArms, refitArmor, type Joints } from './armorFit';
 
 /** Corpo de 1 m em T: pernas, tronco com saia, cabeça e braços na altura 0,72. */
-function body(armY: number): Float32Array {
+function body(armY: number, reach = 0.5, cape = 0): Float32Array {
   const p: number[] = [];
   const box = (x0: number, x1: number, y0: number, y1: number, z: number) => { for (let i = 0; i <= 10; i++) for (let j = 0; j <= 20; j++) for (const s of [-z, z]) p.push(x0 + (x1 - x0) * i / 10, y0 + (y1 - y0) * j / 20, s); };
-  for (const s of [-1, 1]) { box(s * 0.06, s * 0.14, 0, 0.5, 0.05); box(s * 0.1, s * 0.5, armY - 0.03, armY + 0.03, 0.03); }
+  for (const s of [-1, 1]) { box(s * 0.06, s * 0.14, 0, 0.5, 0.05); box(s * 0.1, s * reach, armY - 0.03, armY + 0.03, 0.03); }
   box(-0.18, 0.18, 0.35, 0.5, 0.1); box(-0.12, 0.12, 0.5, 0.78, 0.08); box(-0.07, 0.07, 0.8, 1, 0.07);
+  if (cape) box(-cape, cape, 0.15, 0.5, 0.1);
   return Float32Array.from(p);
 }
 const joints = (shoulder: number): Joints => {
@@ -37,6 +38,12 @@ describe('encaixe em armadura de braços abertos', () => {
     const j = joints(0.72); for (const [s, k] of [['l', 1], ['r', -1]] as const) { j.get('upperarm_' + s)!.x = 0.43 * k; j.get('hand_' + s)!.x = 0.47 * k; }
     const r = refitArmor(body(0.72), j)!;
     expect(r.get('upperarm_l')!.x).toBeCloseTo(0.14, 2); expect(r.get('hand_r')!.x).toBeLessThan(-0.36);
+  });
+  it('braço curto em T, com orelha alta e capa larga, também é braço aberto', () => {
+    const r = refitArmor(body(0.75, 0.33, 0.21), joints(0.4))!;
+    expect(r.get('upperarm_l')!.y).toBeCloseTo(0.75, 1); expect(r.get('hand_l')!.y).toBeCloseTo(0.75, 1);
+    expect(r.get('hand_r')!.x).toBeLessThan(-0.22);
+    expect(refitArmor(body(0.45, 0.33), joints(0.7))).toBeNull(); // mãos baixas: não é T
   });
   it('não mexe no que já está certo nem em braços para baixo', () => {
     expect(refitArmor(body(0.72), joints(0.7))).toBeNull();

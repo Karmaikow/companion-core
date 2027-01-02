@@ -30,7 +30,7 @@ export async function attachNpcGear(body: THREE.Object3D, gear: readonly NpcGear
     const box = new THREE.Box3().setFromObject(obj), dim = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
     const k = g.size / Math.max(1e-3, dim.x, dim.y, dim.z), hold = g.flip ? 1 - g.hold : g.hold;
     obj.scale.multiplyScalar(k); obj.position.set(-mid.x * k, -(box.min.y + dim.y * hold) * k, -mid.z * k);
-    turn.rotation.z = (g.flip ? Math.PI : 0) + (g.kind === 'escudo' && open ? Math.PI * 0.42 : 0);
+    turn.rotation.z = (g.flip ? Math.PI : 0) + (g.kind === 'escudo' && open ? Math.PI * 0.42 : 0) - THREE.MathUtils.degToRad(g.tilt ?? 0);
     turn.position.z = -rule.back;
     obj.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
     turn.add(obj); socket.add(turn); bone.add(socket);

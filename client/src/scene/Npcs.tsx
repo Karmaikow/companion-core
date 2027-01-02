@@ -12,6 +12,7 @@ import { DEFAULT_WEATHER, NPC_SPEED, npcHereUntil, npcLeg, npcPoint, sanitizeNpc
 import { fetchCatalog } from '../backend/catalog';
 import { hoverCursor } from '../ui/gameCursor';
 import { openNpcTalk, useNpcTalk } from '../ui/NpcTalk';
+import { CommandAuraFx } from './CommandAura';
 import { Crowd, type CrowdMember } from './crowd';
 import { pickFull } from './crowdMath';
 import { releaseClone } from './fitTextures';
@@ -223,6 +224,7 @@ function Npc({ npc, all, world, crowd, members }: { npc: NpcDef; all: NpcDef[]; 
           <meshBasicMaterial color="#000" transparent opacity={0.18} depthWrite={false} />
         </mesh>
       </group>}
+      {npc.military?.aura && <CommandAuraFx aura={npc.military.aura} size={npc.size} />}
       <mesh visible={false} position={[0, npc.size / 2, 0]} {...pick}><cylinderGeometry args={[Math.max(0.4, npc.size * 0.32), Math.max(0.4, npc.size * 0.32), npc.size * 1.1, 8]} /></mesh>
       {near && <Html position={[0, npc.size + 0.3, 0]} center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
         <div className="remote-stack">

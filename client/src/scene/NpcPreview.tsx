@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { NpcDef, NpcGearKind } from '@rules';
+import { CommandAuraFx } from './CommandAura';
 import { releaseClone } from './fitTextures';
 import { loadWalkerBody, type WalkerBody } from './walkerBody';
 
@@ -43,5 +44,5 @@ function Body({ npc, act }: { npc: NpcDef; act: string }) {
     to.reset().fadeIn(0.2).play(); cur.current?.fadeOut(0.2); cur.current = to;
   }, [body, act, gear]); // eslint-disable-line react-hooks/exhaustive-deps
   useFrame((_, dt) => { body?.mixer.update(Math.min(dt, 0.05)); if (spin.current) spin.current.rotation.y += dt * 0.35; });
-  return <group ref={spin}>{body && <primitive object={body.model} />}</group>;
+  return <group ref={spin}>{body && <primitive object={body.model} />}{npc.military?.aura && <CommandAuraFx aura={npc.military.aura} size={npc.size} />}</group>;
 }

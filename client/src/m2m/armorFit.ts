@@ -29,6 +29,17 @@ function runsAt(p: Float32Array, index: Index, y: number, join: number): [number
   for (const v of iv) { const last = out[out.length - 1]; if (last && v[0] <= last[1] + join) last[1] = Math.max(last[1], v[1]); else out.push([...v]); }
   return out;
 }
+/**
+ * Braços abertos? Corpo largo, sim. Um corpo mais estreito também, se a ponta dele for só a mão, alta e no nível do
+ * ombro: orelha comprida aumenta a altura e fazia a pose T passar por braços caídos.
+ */
+function armsOpen(p: Float32Array, cx: number, floor: number, H: number, reach: number): boolean {
+  if (reach >= 0.35 * H) return true;
+  if (reach < 0.27 * H) return false;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i] - cx) > 0.85 * reach) { lo = Math.min(lo, p[i + 1]); hi = Math.max(hi, p[i + 1]); }
+  return lo > floor + 0.6 * H && hi - lo < 0.12 * H;
+}
 /** O vão mais comprido entre tronco e braço de um lado: a axila (em cima), o ombro ao lado dela e a ponta da mão. */
 function longestGap(p: Float32Array, index: Index, cx: number, floor: number, H: number, sg: number) {
   interface Slice { y: number; torso: number; edge: number; inner: number; x: number; wide: number }
@@ -49,7 +60,7 @@ function longestGap(p: Float32Array, index: Index, cx: number, floor: number, H:
 export function bodyBesideArms(positions: Float32Array, index: Index): ((x: number, y: number) => boolean) | null {
   if (positions.length < 300) return null;
   const box = new Box3().setFromArray(positions), H = box.max.y - box.min.y, cx = (box.min.x + box.max.x) / 2;
-  if ((box.max.x - box.min.x) / 2 >= 0.35 * H) return null;
+  if (armsOpen(positions, cx, box.min.y, H, (box.max.x - box.min.x) / 2)) return null;
   const l = longestGap(positions, index, cx, box.min.y, H, 1), g = longestGap(positions, index, cx, box.min.y, H, -1);
   if (!l || !g || Math.abs(l.armpit - g.armpit) > 0.05 * H || Math.abs(l.tipY - g.tipY) > 0.08 * H) return null;
   return (x, y) => {
@@ -67,10 +78,12 @@ export function refitArmor(positions: Float32Array, joints: Joints, index?: Inde
   if (!upL || !upR || positions.length < 300) return null;
   const box = new Box3().setFromArray(positions), H = box.max.y - box.min.y, floor = box.min.y;
   const cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2, reach = (box.max.x - box.min.x) / 2;
+  // braço curto: a capa chega perto do meio do braço, então a altura sai de mais perto da mão
+  const open = armsOpen(positions, cx, floor, H, reach), from = reach < 0.35 * H ? 0.72 : 0.6;
   let sum = 0, n = 0;
-  for (let i = 0; i < positions.length; i += 3) { const d = Math.abs(positions[i] - cx); if (d > 0.6 * reach && d < 0.9 * reach) { sum += positions[i + 1]; n++; } }
+  for (let i = 0; i < positions.length; i += 3) { const d = Math.abs(positions[i] - cx); if (d > from * reach && d < 0.9 * reach) { sum += positions[i + 1]; n++; } }
   const armY = n ? sum / n : -Infinity;
-  const open = reach >= 0.35 * H, found = (upL.y + upR.y) / 2;
+  const found = (upL.y + upR.y) / 2;
   const gaps = open || !index ? null : { 1: longestGap(positions, index, cx, floor, H, 1), [-1]: longestGap(positions, index, cx, floor, H, -1) } as Record<number, ReturnType<typeof longestGap>>;
   const gl = gaps?.[1], gr = gaps?.[-1];
   if (!open && (!gl || !gr || Math.abs(gl.armpit - gr.armpit) > 0.05 * H)) return null;
