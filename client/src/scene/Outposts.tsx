@@ -47,8 +47,9 @@ function Copies({ name, copies, high, fit = false, view }: { name: string; copie
     });
     // folga para a sombra de uma peça logo fora da tela
     const spheres: CullSphere[] = all.map((a) => { const s = ball.clone().applyMatrix4(a); return { x: s.center.x, y: s.center.y, z: s.center.z, r: s.radius * (high ? 1.8 : 1.1) }; });
-    // caixa um pouco mais larga: a vizinha também abaixa quando o Companion está no encontro das duas
-    const sight = box.clone().expandByVector(new THREE.Vector3(size.x * 0.25, 0, size.z * 0.3));
+    // um pouco mais comprida, para a vizinha também abaixar no encontro das duas; não mais grossa: quem encosta
+    // numa parede à frente entraria na caixa e ela abaixaria como se desse para passar
+    const sight = box.clone().expandByVector(new THREE.Vector3(size.x * 0.25, 0, 0));
     return { group, meshes, parts, all, attr, spheres, sight, inv: all.map((a) => a.clone().invert()), k: new Float32Array(all.length).fill(1), vis: [] as number[], last: [] as number[] };
   }, [scene, copies, high, fit]);
   useEffect(() => () => { S.meshes.forEach((m) => m.dispose()); S.parts.forEach((p) => p.geo.dispose()); }, [S]);
