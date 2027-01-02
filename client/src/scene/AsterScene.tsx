@@ -15,9 +15,9 @@ import { SMAAPreset, ToneMappingMode } from 'postprocessing';
 import { fitTextures } from './fitTextures';
 import * as THREE from 'three';
 import {
-  gameTime, BRIDGE_DECKS, BRIDGE_HW, bridgeSpan, CITY_MARKERS, CITY_R, BAR_BUILDING, CITY_SCHOOLS, CRYSTAL_Y, CRATERS, DEAD_CRYSTALS, GATES, GATE_IDS, GATE_GAP, LABYRINTH_R, MOAT_DEPTH, MOAT_IN, MOAT_OUT,
-  OUT_ARRIVAL, OUT_GATE_ARRIVE, OUT_R, OUT_WALL_R, ROAD_W, TRENCH_R, WATER_Y, gateAxisPoint, onBridge, outskirtsDirt, outskirtsGatePoint, outskirtsHeight,
-  outskirtsPlaceName, roadDistance, visibleIn, SHOP_KINDS,
+  gameTime, BRIDGE_DECKS, BRIDGE_HW, bridgeSpan, CITY_MARKERS, CITY_R, BAR_BUILDING, CITY_SCHOOLS, CRYSTAL_Y, DEAD_CRYSTALS, GATES, GATE_IDS, GATE_GAP, MOAT_DEPTH, MOAT_IN, MOAT_OUT,
+  OUT_ARRIVAL, OUT_GATE_ARRIVE, OUT_R, OUT_WALL_R, WATER_Y, gateAxisPoint, onBridge, outskirtsDirt, outskirtsGatePoint, outskirtsHeight,
+  outskirtsPlaceName, visibleIn, SHOP_KINDS,
   type BiomePalette, type CityLayout, type CityMarker, type CityPiece, type CityState, type GateId, type WeatherConfig, type WeatherKind,
 } from '@rules';
 import type { AppendageSpec } from './Appendages';
@@ -31,9 +31,10 @@ import { addCameraSolid } from './cameraSolids';
 import { CityDecor, CityHouses } from './CityDecor';
 import { isHouse, isStreetTile, planCity, towerApproach, TOWER_TALK_R } from './cityPlan';
 import { cityGroundMaterial } from './cityGround';
+import { outskirtsGroundMaterial } from './outskirtsGround';
 import { CONTACT_SPAN, addGroundContact, bakeGroundContact, contactTarget, hasGroundContact, onGroundContact } from './groundContact';
 import { AssetBoundary, CameraRig, ClickMarker, Sky, WindClock } from './Biome';
-import { colliders, companionFocus, decks, groundDown, groundMove, groundPointer, moveRequest, requestMove, smooth, type Circle, type WorldShape } from './world';
+import { colliders, companionFocus, decks, groundDown, groundMove, groundPointer, moveRequest, requestMove, type Circle, type WorldShape } from './world';
 import { hoverCursor } from '../ui/gameCursor';
 import { bakeMeshField } from './meshField';
 import { openShop } from '../ui/ShopPanel';
@@ -131,32 +132,14 @@ let outskirtsGeo: THREE.BufferGeometry | null = null;
 function outskirtsGeometry() {
   if (outskirtsGeo) return outskirtsGeo;
   const R = OUT_R + 30, step = 2, N = Math.ceil((R * 2) / step);
-  const V = (N + 1) * (N + 1), pos = new Float32Array(V * 3), col = new Float32Array(V * 3), idx = new Uint32Array(N * N * 6);
+  const V = (N + 1) * (N + 1), pos = new Float32Array(V * 3), idx = new Uint32Array(N * N * 6);
   const H = new Float32Array(V);
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) H[j * (N + 1) + i] = outskirtsHeight(-R + i * step, -R + j * step);
-  const pave = C('#a59d8d'), road = C('#9a8d74'), lab = C('#cfd2d8'), labD = C('#b5b9c3'), trench = C('#5f564b'), mud = C('#40382f'),
-    ash = C('#8b8a83'), ashD = C('#6c6b65'), crater = C('#3e3a36'), hill = C('#787469'), a = new THREE.Color(), b = new THREE.Color();
-  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
-    const v = j * (N + 1) + i, x = -R + i * step, z = -R + j * step, r = Math.hypot(x, z), k = noise2(x * 0.3, z * 0.3);
-    pos.set([x, H[v], z], v * 3);
-    // anel por anel, misturando na borda
-    a.copy(ashD).lerp(ash, k);
-    a.lerp(b.copy(trench).lerp(ash, 0.35 + k * 0.3), 1 - smooth(TRENCH_R - 4, TRENCH_R + 8, r));
-    a.lerp(b.copy(labD).lerp(lab, k), 1 - smooth(LABYRINTH_R - 3, LABYRINTH_R + 5, r));
-    a.lerp(pave, 1 - smooth(OUT_WALL_R + 3, OUT_WALL_R + 7, r));
-    a.lerp(hill, smooth(OUT_R - 24, OUT_R, r));
-    const d = outskirtsDirt(x, z);
-    if (d > 0) {
-      const onRoad = roadDistance(x, z) < ROAD_W + 1 && r > OUT_WALL_R;
-      a.lerp(onRoad ? road : CRATERS.some((c) => Math.hypot(c.x - x, c.z - z) < c.r * 1.3) ? crater : mud, d * 0.85);
-    }
-    col.set([a.r, a.g, a.b], v * 3);
-  }
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const v = j * (N + 1) + i; pos[v * 3] = -R + i * step; pos[v * 3 + 1] = H[v]; pos[v * 3 + 2] = -R + j * step; }
   let t = 0;
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const p = j * (N + 1) + i, q = p + N + 1; idx.set([p, q, p + 1, p + 1, q, q + 1], t); t += 6; }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
   g.computeBoundingSphere();
@@ -166,7 +149,7 @@ function outskirtsGeometry() {
 
 function OutskirtsGround({ walkable = true }: { walkable?: boolean }) {
   const geo = useMemo(outskirtsGeometry, []);
-  return <mesh geometry={geo} receiveShadow {...(walkable ? walkHandlers() : {})}><meshLambertMaterial vertexColors /></mesh>;
+  return <mesh geometry={geo} material={outskirtsGroundMaterial()} dispose={null} receiveShadow {...(walkable ? walkHandlers() : {})} />;
 }
 
 /** Os arredores inteiros (chão, cidade vista de fora, anéis de defesa, portal de volta) — o jogo e o Estúdio usam. */
