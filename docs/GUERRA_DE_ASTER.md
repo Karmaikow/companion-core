@@ -113,20 +113,26 @@ Marcado com 🖥 o que **precisa do servidor** (Supabase); o resto dá para faze
 - [ ] Cidade destruída: ruína por código + modelos das peças-chave
 - [ ] Modelos: Cibel, guardas, heróis, torres, chefe general, monstros de guerra
 
-**Hoje no mapa (2027-01-02):** relevo, fosso, pontes, estradas, crateras e cristais mortos existem. As paredes do Labirinto são
-caixas provisórias e as quatro avenidas passam retas por ele, então ninguém precisa entrar. Trincheiras e Campos não têm construções.
+**Montado em 2027-01-02** (branch `labirinto`). Traçado em `shared/rules/outskirts.ts` (o mesmo para desenho, colisão e, depois,
+caminho da horda); desenho em `client/src/scene/Outposts.tsx`; modelos em `client/public/assets/guerra/`.
 
-**Labirinto (proposta, falta a aprovação de Didi), por setor e no tamanho atual (raio de 85 a 108 m):**
-- Na paz a avenida fica aberta. Na guerra, três barreiras de cristal a fecham e a horda faz um zigue-zague até a ponte.
-- Quatro torres de arqueiros, quatro lugares de máquina e dois becos com baú. Cavalaria antes da entrada; magos e arqueiros atrás.
-- Traçado fixo e igual para todos, com teste de que sempre existe caminho até o portão.
+**Labirinto**, igual nos quatro setores, de 85 a 108 m do centro:
+- Na paz a avenida fica aberta. Na guerra, três barreiras de cristal a fecham e resta o zigue-zague. Um teste garante que o caminho
+  sempre existe e que se chega a todo beco, lugar de máquina e canto de apoio.
+- Por setor: quatro torres, dois arcos, quatro lugares de máquina (`LABYRINTH_SLOTS`) e quatro becos (`LABYRINTH_NOOKS`, ainda sem
+  baú: o loot depende do servidor).
+- A parede que fica entre a câmera e o Companion abaixa sozinha; as construções empurram a câmera, como as casas da cidade.
 
-**Peças 3D** pelo `tripo-cli` (modelo H3.1, 20 créditos cada com textura, `-p face_limit=6000` a 8000; telemetria desligada com
-`TRIPO_ANALYTICS_ENABLED=0`). A chave fica só no computador de Didi, nunca no repositório:
-- [ ] Labirinto: parede e torre (pilotos gerados, esperam aprovação), pilar de canto, barreira de cristal, arco
-- [ ] Trincheiras: parapeito, marco rúnico, plataforma de artilharia, abrigo
-- [ ] Campos: posto de vigia, acampamento, sirene mágica, ruína
-- [ ] Apoio: oficina dos engenheiros, enfermaria, fenda de onde a horda sai
+**Trincheiras:** parapeitos, marcos, plataformas e abrigos. **Campos:** vigias, acampamentos, sirenes e ruínas; as fendas da horda só na
+guerra. **Apoio:** oficina (norte/sul) e enfermaria (leste/oeste) nos cantos entre setores.
+
+**Ver a guerra:** só no desenvolvimento, `?aster&guerra`. No jogo ela ainda não liga: depende do estado vir do servidor (Fase D).
+
+**Peças 3D:** `tripo-cli`, modelo H3.1, 20 créditos cada, telemetria desligada (`TRIPO_ANALYTICS_ENABLED=0`); a chave fica só no
+computador de Didi. Preparo: `node scripts/preparar-estrutura.mjs <entrada> <saida> <triangulos> <graus>` (16 peças, 4,2 MB).
+Medido (placa integrada, mesma vista): de 1 a 5 desenhos a mais e de 1 a 5 ms por quadro.
+
+**Falta no mapa:** textura do chão dos arredores, céu/névoa/brasas de guerra, versões destruídas, modelos da horda.
 
 ### Fase C — NPCs e torres
 - [ ] Cibel (fada rainha) e o painel de entregas
