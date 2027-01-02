@@ -11,7 +11,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { attackVariant, strideSpeed, gameTime, COMPANION_ANIM_SLOTS, parseAnimRef } from '@rules';
 import { crossed, gatherAct, gatherHit, measureStrike, type Strike } from './gatherStrike';
 import type { CompanionModelFiles } from '../backend/types';
-import { CLEAR_R, companionFocus, companionPose, socialHold, moveRequest, attackRequest, attackPick, teleport, resolveCollisions, platformHeight, BODY_R, type WorldShape } from './world';
+import { CLEAR_R, companionFocus, companionPose, autopilot, socialHold, moveRequest, attackRequest, attackPick, teleport, resolveCollisions, platformHeight, BODY_R, type WorldShape } from './world';
 import { slideFields } from './meshField';
 import { work, useEcos } from '../ecos/ecosStore';
 import { SpeechBubble } from './SpeechBubble';
@@ -58,6 +58,8 @@ const tmpAim = new THREE.Vector3();
 
 /** Onde o Companion pode andar. No Refúgio: a clareira em volta do altar. No mundo aberto: longe, com passeios perto de onde está. */
 export interface Roam {
+  /** em casa (Refúgio): passeia sozinho mesmo sem "Explorar sozinho" */
+  free?: boolean;
   limit: number;                                   // raio máximo a partir da origem
   wander: (x: number, z: number) => [number, number]; // próximo passeio sozinho
   /** explorar sozinho: um destino distante (a próxima pedra-guia); null = só passeia */
@@ -65,6 +67,7 @@ export interface Roam {
   start?: [number, number];
 }
 const REFUGE_ROAM: Roam = {
+  free: true,
   limit: CLEAR_R - 0.4,
   wander: () => { const a = Math.random() * Math.PI * 2, rr = 2.3 + Math.random() * (CLEAR_R - 4); return [Math.cos(a) * rr, Math.sin(a) * rr]; },
 };
@@ -225,7 +228,7 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
   const charge = useRef(0);
   /** onde ela foi deixada: o passeio sozinho e a perseguição ficam em volta daqui */
   const home = useRef({ x: start[0], z: start[1], set: false });
-  const cb = useRef({ press: combatInput.pressId, release: combatInput.releaseId, charging: false, held: 0, cd: 0, lunge: 0, want: 0, skill: skillInput.id, ai: { think: 0, skillT: 1, target: null as Target | null, engaged: null as Target | null, fleeFrom: null as Target | null, fleeing: false, hitSeen: 0, lowSaid: 0 }, move: null as null | { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; arc: number }, atkReq: attackRequest.id });
+  const cb = useRef({ press: combatInput.pressId, release: combatInput.releaseId, charging: false, held: 0, cd: 0, lunge: 0, want: 0, skill: skillInput.id, ai: { think: 0, skillT: 1, target: null as Target | null, engaged: null as Target | null, fleeFrom: null as Target | null, fleeing: false, hitSeen: 0, lowSaid: 0, auto: false }, move: null as null | { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; arc: number }, atkReq: attackRequest.id });
   useEffect(() => { skillInput.body = true; return () => { skillInput.body = false; }; }, []);
   const prof = useMemo(() => basicAttack(gear?.weapon ?? null, gear?.species), [gear?.weapon, gear?.species]);
   const ESSENCE_FX: Record<string, string> = { fogo: 'chamas', agua: 'gotas', terra: 'pedras', vento: 'vento', luz: 'luz', sombra: 'sombra', gelo: 'gelo', raio: 'raios', natureza: 'folhas', veneno: 'veneno' };
@@ -261,9 +264,6 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
     return k && actions.has(k) ? k : null;
   };
   const camYaw = (state: { camera: THREE.Camera }) => { state.camera.getWorldDirection(fwd); return Math.atan2(fwd.x, fwd.z); };
-  const shield = useMemo(() => new Shield(gameVfx), []);
-  useEffect(() => () => { chargeState.active = false; vitals.blocking = false; shield.stop(); }, [shield]);
-  // cópia nova do modelo (outro arquivo, outras animações): solta o esqueleto da anterior
   // sem mouse (celular): o direcional aponta; solto, o alvo mais perto (touchAim.ts)
   const fingerAim = (state: { camera: THREE.Camera }, at: THREE.Vector3, range: number) => touchAim(at, stickYaw(moveInput.stick, camYaw(state)), targets.values(), range);
   /** para onde o arco carregado aponta; null = fica como está */
@@ -281,6 +281,9 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
     });
     return want;
   };
+  const shield = useMemo(() => new Shield(gameVfx), []);
+  useEffect(() => () => { chargeState.active = false; vitals.blocking = false; shield.stop(); }, [shield]);
+  // cópia nova do modelo (outro arquivo, outras animações): solta o esqueleto da anterior
   useEffect(() => () => { mixer.stopAllAction(); releaseClone(model); }, [model, mixer]);
 
   useFrame((state, dtRaw) => {
@@ -326,6 +329,10 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
     const manual = [...keys.current].some((k2) => k2 !== 'shift') || moveInput.stick.on || (s.click && s.clickUser) || guard || cs.charging || combatInput.holding;
     if (manual) markPlayerAct();
     const hold = playerHolding(conf.aiWait);
+    // por conta própria só com "Explorar sozinho" ligado (ou em casa, no Refúgio); uma ordem da pessoa vale sempre
+    const auto = !!roam.free || autopilot.on;
+    if (ai.auto && !auto && !order && !s.player && !s.click) { s.target.copy(r.position); s.running = false; ai.target = null; ai.fleeFrom = null; } // desligou: para onde está
+    ai.auto = auto;
     ai.think -= dt; ai.skillT -= dt;
     if (vitals.hitId !== ai.hitSeen) { ai.hitSeen = vitals.hitId; say('hurt', {}, { chance: 0.35 }); }
     const hpR = vitals.hp / Math.max(1, vitals.hpMax);
@@ -343,7 +350,7 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
         tickClear(clear, r.position, inArea, 0.25);
       }
       if (focusT && !cs.charging && order?.kind !== 'flee') ai.target = focusT;
-      else if (!driving && !cs.charging && !hold) {
+      else if (!driving && !cs.charging && !hold && (auto || order || socialHold.group)) {
         let threat: Target | null = null, td = Infinity, prey: Target | null = null, pd = Infinity;
         // com uma ordem de caça ela procura longe (antes: 18 m, e sem nada perto ficava passeando)
         const grpHunt = socialHold.group?.activity === 'cacar' || socialHold.group?.activity === 'missao';
@@ -488,6 +495,8 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
       if (cs.charging) {
         const shot = bowShot(cs.held, prof.range, prof.power);
         cs.charging = false; charge.current = 0; chargeState.active = false;
+        // toque rápido: o corpo ainda estava virando, e a flecha saía para o lado antigo
+        s.yaw = bowAim(state, r.position, shot.range) ?? s.yaw; r.rotation.y = s.yaw;
         const a = actions.get('shoot'); if (a) a.timeScale = 1;
         // Cadência no arco: o tiro que fecha a sequência vira a técnica
         if (!fireCadence()) fxQueue.push({ kind: 'arrow', pos: r.position.clone(), yaw: s.yaw, range: shot.range, speed: shot.speed, damage: damageOf(shot.power), color: shot.perfect ? '#ffe68a' : fxColor, perfect: shot.perfect, info: basic().info });
@@ -495,8 +504,6 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
       }
     }
     if (cs.charging) return;
-        // toque rápido: o corpo ainda estava virando, e a flecha saía para o lado antigo
-        s.yaw = bowAim(state, r.position, shot.range) ?? s.yaw; r.rotation.y = s.yaw;
     // habilidade da barra (1–9): vira para o alvo, anima e dispara; investida e salto deslocam o corpo
     if (skillInput.id !== cs.skill) {
       cs.skill = skillInput.id;
@@ -509,7 +516,10 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
         const bd = b ? Math.hypot(b.x - r.position.x, b.z - r.position.z) : Infinity;
         const mg = q.aimAt ? tmpAim.set(q.aimAt.x, r.position.y, q.aimAt.z) : mouseGround(state, r.position, 'skill');
         if (mg && sk.shape !== 'aura') { s.yaw = Math.atan2(mg.x - r.position.x, mg.z - r.position.z); r.rotation.y = s.yaw; }
-        else if (b && sk.shape !== 'aura') { s.yaw = Math.atan2(b.x - r.position.x, b.z - r.position.z); r.rotation.y = s.yaw; }
+        else if (fa && sk.shape !== 'aura') {
+          // a investida é também fuga: com o direcional inclinado vai reto para onde ele aponta
+          s.yaw = (sk.shape === 'dash' ? stickYaw(moveInput.stick, camYaw(state)) : null) ?? fa.yaw; r.rotation.y = s.yaw;
+        }
         tmpFv.set(Math.sin(s.yaw), 0, Math.cos(s.yaw));
         const aimed = (sk.shape === 'circle' || sk.shape === 'leap') && b && bd <= sk.range + 0.5;
         // no PC, área e salto caem onde o mouse aponta (até o alcance)
@@ -626,7 +636,7 @@ function Walker({ loaded, world, burstKey, speech, roam, appendages, speed, gear
       const seeking = order?.kind === 'hunt' && order.arrived && !ai.target;
       if ((goal || seeking) && !s.player && !hold && s.wait > 0.4) s.wait = 0.4; // explorando: pausa curta entre os trechos
       // a pessoa controlou há pouco: fica onde foi deixada (nem explora, nem passeia)
-      if (s.wait <= 0 && !hold && !(night && actions.has('sleep') && !order)) {
+      if (s.wait <= 0 && !hold && (auto || order || goal) && !(night && actions.has('sleep') && !order)) {
         if (seeking && !goal) {
           const a = Math.random() * Math.PI * 2, d = 9 + Math.random() * 7;
           s.target.set(r.position.x + Math.cos(a) * d, 0, r.position.z + Math.sin(a) * d);

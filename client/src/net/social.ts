@@ -13,7 +13,7 @@ import { create } from 'zustand';
 import { useGame } from '../store';
 import { useEcos } from '../ecos/ecosStore';
 import { remotePoses, usePresence, pokeOthers, onPoke, sendExtra, onExtra } from './presence';
-import { companionFocus, socialHold } from '../scene/world';
+import { autopilot, companionFocus, socialHold } from '../scene/world';
 import { SOCIAL, GROUP_ACTIVITY, DEFAULT_INTENT, groupActivity, type GroupActivity } from '@rules';
 
 export interface SocialCard { id: string; name: string; color: string; pronoun: 'ela' | 'ele'; stage: string; form: string | null }
@@ -53,11 +53,12 @@ export const useSocial = create<{
   error: string | null;
   available: boolean;
   /** o que o grupo está fazendo agora (mesmo valor em todas as telas; `custom` = decidido pelo líder) */
-  group: { activity: GroupActivity; role: 'leader' | 'member'; custom?: boolean } | null;
+  group: { activity: GroupActivity; role: 'leader' | 'member'; custom?: boolean; /** quem mandou foi a própria pessoa */ mine?: boolean } | null;
 }>(() => ({ data: null, busy: false, error: null, available: false, group: null }));
 
 /** Escolha manual do líder do grupo (vale até o líder voltar para o automático ou o grupo mudar). */
-let leaderOverride: { partyId: string; activity: GroupActivity; until: number } | null = null;
+/** `mine`: foi a própria pessoa que mandou (painel ou "vamos caçar"), não os Companions conversando nem outro membro */
+let leaderOverride: { partyId: string; activity: GroupActivity; until: number; mine?: boolean } | null = null;
 
 const MEMBER_REPLIES: Record<GroupActivity, string[]> = {
   cacar: ['Vamos caçar! Estou logo atrás de você!', 'Bora! Eu ajudo a derrubar!', 'Combinado, foco na caçada! ✨'],
@@ -83,10 +84,11 @@ export function setGroupDecision(activity: GroupActivity | null, opts: { announc
     useSocial.setState({ group: { activity: autoAct, role, custom: false } });
     return;
   }
-  leaderOverride = { partyId: party.id, activity, until: Date.now() + 30 * 60_000 };
+  const mine = opts.announce !== false; // sem anúncio é ordem só para ela ("ataque!"): quem manda é a própria ordem
+  leaderOverride = { partyId: party.id, activity, until: Date.now() + 30 * 60_000, mine };
   socialHold.pausedUntil = 0;
-  useSocial.setState({ group: { activity, role, custom: true } });
-  applyGroupActivityBehavior(activity);
+  useSocial.setState({ group: { activity, role, custom: true, mine } });
+  if (mine || autopilot.on) applyGroupActivityBehavior(activity);
   if (opts.announce !== false) {
     const call = GROUP_ACTIVITY[activity].call;
     useGame.getState().sayBark(call, 3600);
@@ -181,7 +183,7 @@ function playMeeting(m: MeetingView, me: string) {
         leaderOverride = { partyId: curParty.id, activity: decided, until: Date.now() + 5 * 60_000 };
         const role: 'leader' | 'member' = curParty.leader === me ? 'leader' : 'member';
         useSocial.setState({ group: { activity: decided, role, custom: false } });
-        applyGroupActivityBehavior(decided);
+        if (autopilot.on) applyGroupActivityBehavior(decided);
       }, Math.max(0, end));
     }
   }
@@ -221,7 +223,7 @@ export function useSocialLoop(opts: { on: boolean; inWorld: boolean; me: string 
       leaderOverride = { partyId: party.id, activity: d.activity, until: Date.now() + 30 * 60_000 };
       socialHold.pausedUntil = 0;
       useSocial.setState({ group: { activity: d.activity, role, custom: true } });
-      applyGroupActivityBehavior(d.activity);
+      if (autopilot.on) applyGroupActivityBehavior(d.activity);
       if (d.call) sayRemote(from, d.call, 3400);
       const replies = MEMBER_REPLIES[d.activity] ?? MEMBER_REPLIES.explorar;
       const reply = replies[Math.floor(Math.random() * replies.length)];
@@ -302,12 +304,14 @@ function groupTick(me: string, now: number) {
   const role: 'leader' | 'member' = party.leader === me ? 'leader' : 'member';
   const hasOverride = leaderOverride && leaderOverride.partyId === party.id && Date.now() < leaderOverride.until;
   const activity = hasOverride ? leaderOverride!.activity : groupActivity(party.id, Date.now(), party.members.map((m) => m.traits ?? []));
+  // sem "Explorar sozinho" o grupo não leva o Companion; a decisão dada pela própria pessoa vale
+  const mine = !!hasOverride && !!leaderOverride?.mine;
   const g = useSocial.getState().group;
-  if (!g || g.activity !== activity || g.role !== role || !!g.custom !== !!hasOverride) {
-    useSocial.setState({ group: { activity, role, custom: !!hasOverride } });
-    applyGroupActivityBehavior(activity);
+  if (!g || g.activity !== activity || g.role !== role || !!g.custom !== !!hasOverride || !!g.mine !== mine) {
+    useSocial.setState({ group: { activity, role, custom: !!hasOverride, mine } });
+    if (autopilot.on || mine) applyGroupActivityBehavior(activity);
   }
-  const paused = now < socialHold.pausedUntil;
+  const paused = now < socialHold.pausedUntil || !(autopilot.on || mine);
   socialHold.group = paused ? null : { role, activity };
   if (paused) { socialHold.follow = null; return; }
   // se a atividade do grupo é coletar e a Companion ficou livre, retoma a coleta perto do grupo

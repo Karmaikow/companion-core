@@ -26,7 +26,8 @@ import { brain, notifyPlayer, primeBarks, sayMoment, type Place } from './brain'
 import { useGame } from '../store';
 import { settings, useSettings } from '../settings';
 import { GROUND_DETAIL_PERIOD, groundDetailOn, groundDetailTexture } from './groundDetail';
-import { companionFocus, groundDown, groundMove, colliders, smooth, type WorldShape } from './world';
+import { releaseControl } from './comboState';
+import { autopilot, companionFocus, groundDown, groundMove, colliders, smooth, type WorldShape } from './world';
 import { GrassBlades, GlbInstances, AssetBoundary, Sky, CameraRig, WindClock, ClickMarker, Ambient, type Spot } from './Biome';
 import { runeTexture } from './textures';
 
@@ -344,6 +345,11 @@ export function WorldScene(props: WorldSceneProps) {
   useEffect(() => { companionFocus.set(start[0], cw.heightAt(start[0], start[1]), start[1]); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const night = 1 - daylight;
   const goal = useRef<THREE.Vector3 | null>(null);
+  useEffect(() => {
+    autopilot.on = props.explore;
+    if (props.explore) releaseControl(); // ligou o botão: é para ela ir já
+    return () => { autopilot.on = false; };
+  }, [props.explore]);
   const roam = useMemo<Roam>(() => ({
     limit: WORLD_WALK_R,
     wander: (x, z) => { const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 5; return [x + Math.cos(a) * r, z + Math.sin(a) * r]; },

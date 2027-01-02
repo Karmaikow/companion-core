@@ -106,6 +106,9 @@ o mesmo gerador). Botão **Companion World** no topo do Refúgio quando o Compan
   escondendo a borda, câmera que sobe quando um morro fica na frente. Mapa no canto (toque amplia o mundo inteiro).
 - **Explorar sozinho**: o Companion corre em trechos até a pedra-guia mais perto ainda não descoberta, contornando o que
   travar. Primeiro passo da autonomia (GDD: agentes como protagonistas).
+  Com o botão **desligado**, no mundo ela não anda, não caça e não foge por conta própria (2027-01-02, `autopilot` em
+  `scene/world.ts`): só obedece ao controle, ao clique no monstro, à coleta pedida e às ordens do chat. Desligar no meio do
+  caminho para na hora. No Refúgio ela continua passeando (`Roam.free`).
 - Voltar: botão ou pisar no portal depois de se afastar.
 
 **Refúgio de cada Companion:** tabela `companion_biomes` (dono lê, ADM escolhe). Na Fábrica, cada Companion tem
@@ -394,10 +397,10 @@ Os efeitos deixaram de ser pontos com textura e passaram a usar um motor própri
   redondo embaixo à direita com as **habilidades em dois arcos** em volta (5 + 4; espaços vazios somem), pular/defender/
   sentar embaixo no meio, **☰** abre o menu numa coluna e o botão de conversa abre a caixa no meio, embaixo. Viagem
   (Companion World/Refúgio) no topo, ao centro. Lembrete de quest e dicas de teclado escondidos.
+  Pular e defender que a pessoa não moveu desviam das habilidades arrastadas para cima deles (`hudPos`, `ui/hudLayout.ts`).
 
 ### Tela que se adapta (2026-12-31)
 
-  Pular e defender que a pessoa não moveu desviam das habilidades arrastadas para cima deles (`hudPos`, `ui/hudLayout.ts`).
 - **Celular deitado, três modos** (regra pura e testada em `ui/hudMode.ts`; quem observa o jogo é o `HudModeWatcher`, em
   `ui/AdaptiveHud.tsx`, a cada 200 ms): **passeio** (retrato com a vida, ☰, conversa, mapa, pular e o botão grande),
   **coleta** (perto de um recurso o botão grande vira "Coletar" e abre as formas de coletar; não coleta direto) e **luta**

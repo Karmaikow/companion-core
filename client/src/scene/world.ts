@@ -77,6 +77,11 @@ export function withWind<T extends THREE.Material>(m: T, opts: { height: number;
 
 /** Onde está o Companion (a câmera segue). Quem anda escreve aqui; sem corpo, fica no altar. */
 export const companionFocus = new THREE.Vector3();
+/**
+ * "Explorar sozinho" ligado (botão do mundo). Desligado, o Companion só faz o que a pessoa manda: não anda, não luta,
+ * não foge e não segue o grupo por conta própria. Ordens do chat, clique no monstro e coleta pedida valem sempre.
+ */
+export const autopilot = { on: false };
 /** Para onde o Companion olha e se está caído (a presença manda isso para os outros jogadores). */
 export const companionPose = { yaw: 0, down: false };
 /**

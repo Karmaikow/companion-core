@@ -187,7 +187,7 @@ export function handleCommand(text: string): Command | null {
   switch (cmd.kind) {
     case 'attack': brain.order = { kind: 'attack', until: now + 60_000 }; setGroupDecision('cacar', { announce: false }); say('order-attack', {}, { force: true }); break;
     case 'flee': brain.order = { kind: 'flee', until: now + 7_000 }; say('order-flee', {}, { force: true }); break;
-    case 'stop': brain.order = null; if (useEcos.getState().auto.on) useEcos.getState().stopIntent(); say('order-stop', {}, { force: true }); break;
+    case 'stop': brain.order = null; if (useSocial.getState().group?.mine) setGroupDecision(null); if (useEcos.getState().auto.on) useEcos.getState().stopIntent(); say('order-stop', {}, { force: true }); break;
     case 'clear': {
       brain.order = { kind: 'clear', phase: 'fight', x: companionFocus.x, z: companionFocus.z, radius: CLEAR_RADIUS, calm: 0, gatherT: 0, chests: [], gathering: false, next: null, visited: [], areas: 0, kills: 0 };
       emitNow('Deixa comigo! Vou limpar esta área: derrubo o que tiver, recolho tudo e sigo para a próxima. É só dizer "pare".');

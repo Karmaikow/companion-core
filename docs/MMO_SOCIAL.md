@@ -64,6 +64,8 @@ Decididas em 23/10/2026. O protagonista social é o **Companion**: as pessoas cu
   caçam perto do líder (o líder explora atrás de monstros). Explorar: o líder explora e os outros vão junto. Conversar:
   ficam juntos, de frente, e o líder pede ao servidor uma conversa nova a cada ~70 s (`social.party.talk`, falas
   sincronizadas nas telas, sem gravar memória). A pessoa mexeu → o grupo espera 15 s.
+- **Só leva quem deixou** (2027-01-02): o grupo só conduz o Companion com "Explorar sozinho" ligado, ou quando a própria
+  pessoa escolheu a atividade no painel ou no chat (`group.mine`). Antes, um líder que explorava ligava o passeio de todos.
 - **Painel do grupo**: retrato redondo, vida (vai na presença), distância e direção de cada um, radar e a atividade.
 
 ## Como vai funcionar

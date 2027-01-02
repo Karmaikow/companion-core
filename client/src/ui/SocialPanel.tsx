@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { GROUP_ACTIVITY, type GroupActivity } from '@rules';
 import { remotePoses } from '../net/presence';
-import { companionFocus, socialHold } from '../scene/world';
+import { autopilot, companionFocus, socialHold } from '../scene/world';
 import { vitals } from '../scene/vitals';
 import { blueprintById } from '@rules';
 import { batchLabel } from '../ecos/ecosStore';
@@ -248,7 +248,7 @@ function PartyCard({ party, me, busy, onKick }: { party: NonNullable<SocialState
         </svg>
         <div className="party-doing">
           <b>{group ? GROUP_ACTIVITY[group.activity].label : '—'}{group?.custom ? ' (decisão do líder)' : ''}</b>
-          <small>{paused ? 'Você está no controle; o grupo espera.' : group ? `O grupo está ${GROUP_ACTIVITY[group.activity].doing}.` : 'No Companion World o grupo age junto.'}</small>
+          <small>{paused ? 'Você está no controle; o grupo espera.' : !autopilot.on && !group?.mine ? 'Você está no controle. Para seguir o grupo sem comandar, ligue “Explorar sozinho”.' : group ? `O grupo está ${GROUP_ACTIVITY[group.activity].doing}.` : 'No Companion World o grupo age junto.'}</small>
         </div>
       </div>
       {party.leader === me && (
